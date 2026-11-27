@@ -4,7 +4,8 @@ defined('MOODLE_INTERNAL') || die();
 /** Teacher-only preparation; students receive cached media. */
 class audio {
     public static function provider(): string {
-        return get_config('aienglishlesson', 'audioprovider') ?: 'upload';
+        $provider = get_config('aienglishlesson', 'audioprovider') ?: 'upload';
+        return $provider === 'gemini' && get_config('aienglishlesson', 'provider') !== 'gemini' ? 'upload' : $provider;
     }
     public static function file(\context $context, int $versionid, int $section) {
         foreach (['wav', 'mp3'] as $extension) {
@@ -70,7 +71,9 @@ class audio {
                     usleep(100000);
                 } while (true);
                 proc_close($process);
-                if ($status['running'] || $status['exitcode'] !== 0 || !is_file($wav) || filesize($wav) > 20 * 1024 * 1024) {
+                if ($status['running'] || $status['exitcode'] !== 0 || !is_file($wav) || filesize($wav) < 44 ||
+                        file_get_contents($wav, false, null, 0, 4) !== 'RIFF' ||
+                        file_get_contents($wav, false, null, 8, 4) !== 'WAVE') {
                     throw new \RuntimeException('speech failed');
                 }
                 $created[$i] = $wav;
@@ -114,7 +117,7 @@ class audio {
     public static function upload(\stdClass $version, int $section, array $upload): void {
         global $DB;
         if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name']) ||
-                $upload['size'] > 8 * 1024 * 1024) { throw new \moodle_exception('lessonaudioinvalid', 'aienglishlesson'); }
+                $upload['size'] < 1) { throw new \moodle_exception('lessonaudioinvalid', 'aienglishlesson'); }
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($upload['tmp_name']);
         $extension = ['audio/mpeg' => 'mp3', 'audio/wav' => 'wav', 'audio/x-wav' => 'wav'][$mime] ?? null;
         if (!$extension) { throw new \moodle_exception('lessonaudioinvalid', 'aienglishlesson'); }
