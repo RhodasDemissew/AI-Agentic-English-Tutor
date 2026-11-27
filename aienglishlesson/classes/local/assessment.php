@@ -139,7 +139,10 @@ class assessment {
         } catch (\Throwable $e) {
             // Never expose provider errors, credentials, or raw responses to learners.
             if ($DB->record_exists('aiel_responses', ['id' => $attemptid])) {
-                $DB->set_field('aiel_responses', 'aistatus', 'failed', ['id' => $attemptid]);
+                $DB->set_field('aiel_responses', 'aistatus',
+                    $e instanceof provider_error && in_array($e->getMessage(),
+                        ['medialimit', 'mediaupload', 'http400', 'http413', 'http422'], true) ?
+                        'failedlimit' : 'failed', ['id' => $attemptid]);
             }
         }
         try {
