@@ -21,3 +21,6 @@ echo "PASS unavailable extraction discloses full PDF\n";
 try { pdf::inspect(new stored_file(''), ''); throw new RuntimeException('Empty PDF accepted'); }
 catch (moodle_exception $e) { if ($e->errorcode !== 'invalidpdf') { throw $e; } }
 echo "PASS empty PDF rejected\n";
+$large = "%PDF-" . str_repeat(' ', 11 * 1024 * 1024);
+if (pdf::inspect(new stored_file($large), '') !== null) { throw new RuntimeException('Large PDF inspection failed'); }
+echo "PASS PDF over former size cap accepted\n";
