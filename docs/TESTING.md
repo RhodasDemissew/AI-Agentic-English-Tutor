@@ -45,13 +45,15 @@ The backup includes the activity, its published content, source PDF and two cach
 | Open Speaking | A model player, recording controls and upload fallback appear |
 | Record a short sentence and stop | Browser asks for microphone permission; a preview becomes available |
 | Submit the recording, then reload | Your saved recording can be replayed |
-| Upload a WAV/MP3/OGG/WebM/M4A instead | Valid audio up to 8 MB can be saved |
+| Upload a WAV/MP3/OGG/WebM/M4A instead | Valid audio above 8 MB can be saved when Moodle and server settings allow it |
 | Write a dialogue and submit | Writing persists; model feedback is shown for comparison |
 | Mark a section complete | The progress count increases |
 | Sign in as a second student | They cannot see the first student's responses or recordings |
 | Look for teacher controls or source PDF | Students have no generation, draft-editing, publication or source-download controls |
 
-Microphone recording needs HTTPS, except browsers normally allow localhost. The recorder stops at two minutes. If the browser cannot attach the recording automatically, download the preview and select it using the upload control before submitting. Actual microphone capture and visual layout remain manual acceptance checks; automated tests verified recording uploads and access rules.
+Microphone recording needs HTTPS, except browsers normally allow localhost. Record beyond two minutes, stop manually, preview, and submit. If the browser cannot attach the recording automatically, download the preview and select it using the upload control before submitting. Actual microphone capture and visual layout remain manual acceptance checks.
+
+For limit regression testing, raise the test server's PHP and Moodle upload allowances, then save a source PDF over 10 MB, a teacher MP3 or WAV over 8 MB, and a learner recording over 8 MB. Reload each page to confirm its saved file remains accessible. Generate from a large source with Gemini and check the provider file reference path; with a provider that cannot accept the media, confirm a specific failure appears and the source remains saved. Assess a large learner recording and confirm that provider rejection leaves the submitted recording available to the teacher. Check that local and cloud generated WAV files over 20 MB are retained when valid. Live provider requests and microphone capture require an eligible configured provider and a browser test environment.
 
 ## Teacher checklist
 
@@ -74,6 +76,6 @@ For generation on an eligible provider deployment:
 - **Audio status failed:** check the eSpeak NG executable path and PHP process-execution permissions, then rebuild audio.
 - **Generation diagnostic `configuration`:** provider is disabled or its required settings are missing. This is expected during the key-free sample test.
 - **Microphone unavailable:** use HTTPS and a supported browser, or upload an existing audio file.
-- **Upload rejected:** use a supported real audio file under 8 MB; check server upload/post limits too.
+- **Upload rejected:** use a supported real audio file; check Moodle and server upload/post limits too.
 
 Send the version, exact error text, action you took, and a screenshot if convenient. Never include API keys. See `STATUS.md` for completed automated verification and remaining limitations.
