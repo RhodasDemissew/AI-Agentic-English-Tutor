@@ -1,6 +1,6 @@
 /* GPL-3.0-or-later. Each request produces one bounded lesson stage; retries stay hidden behind the progress bar. */
 define([], function() {
-    var STAGES = 3;
+    var STAGES = 5;
     var NETWORK_RETRIES = 6;
 
     var wait = function(ms) { return new Promise(function(resolve) { setTimeout(resolve, ms); }); };
@@ -64,6 +64,7 @@ define([], function() {
                 if (result.status === 'failed') { throw new Error('failed'); }
                 stageCap(Math.min(STAGES - 1, result.stage));
                 if (result.status === 'running') { await wait(5000); }
+                if (result.retry) { await wait(Math.min(30000, 4000 * Math.pow(2, Math.max(0, result.attempts - 1)))); }
             }
             throw new Error('limit');
         } catch (error) {
