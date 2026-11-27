@@ -26,8 +26,7 @@ class responses {
         $hasfile = $upload && ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
         if ($speaking && !$hasfile) { throw new \moodle_exception('recordingrequired', 'aienglishlesson'); }
         if ($hasfile && ($data['sections'][$section]['kind'] !== 'speaking' || $upload['error'] !== UPLOAD_ERR_OK ||
-            !is_uploaded_file($upload['tmp_name']) || $upload['size'] < 1 ||
-            $upload['size'] > 8 * 1024 * 1024)) { throw new \moodle_exception('recordingerror', 'aienglishlesson'); }
+            !is_uploaded_file($upload['tmp_name']) || $upload['size'] < 1)) { throw new \moodle_exception('recordingerror', 'aienglishlesson'); }
         $mime = '';
         $extension = '';
         if ($hasfile) {
