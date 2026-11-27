@@ -37,6 +37,8 @@ class provider implements \core_privacy\local\metadata\provider,
         $collection->add_external_location_link('gemini', ['source' => 'privacy:metadata:source',
             'response' => 'privacy:metadata:response', 'media' => 'privacy:metadata:assessment'],
             'privacy:metadata:gemini');
+        $collection->add_external_location_link('openrouter', ['source' => 'privacy:metadata:source'],
+            'privacy:metadata:openrouter');
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:files');
         return $collection;
     }
