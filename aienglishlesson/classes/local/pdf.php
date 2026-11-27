@@ -29,17 +29,14 @@ class pdf {
             $parts[] = escapeshellarg($part);
         }
         exec(escapeshellarg($unite) . ' ' . implode(' ', $parts) . ' ' . escapeshellarg($out) . ' 2>/dev/null', $unused, $code);
-        if ($code || !is_file($out) || filesize($out) < 5 || filesize($out) > self::maxbytes()) {
+        if ($code || !is_file($out) || filesize($out) < 5) {
             throw new \moodle_exception('invalidpdf', 'aienglishlesson');
         }
         return [file_get_contents($out), $pages, true];
     }
-    public static function maxbytes(): int {
-        return min(10, max(1, (int)(get_config('aienglishlesson', 'maxmb') ?: 10))) * 1024 * 1024;
-    }
     /** Null means page count is unknown in portable mode. */
     public static function inspect(\stored_file $file, string $range): ?int {
-        if ($file->get_filesize() < 5 || $file->get_filesize() > self::maxbytes() || $file->get_mimetype() !== 'application/pdf' ||
+        if ($file->get_filesize() < 5 || $file->get_mimetype() !== 'application/pdf' ||
                 substr($file->get_content(), 0, 5) !== '%PDF-') {
             throw new \moodle_exception('invalidpdf', 'aienglishlesson');
         }
