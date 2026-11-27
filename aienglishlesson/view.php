@@ -251,6 +251,8 @@ else {
             $data['aitranscript'] = trim((string)($response->aitranscript ?? ''));
         } else if ($response->aistatus === 'failed') {
             $data['aifeedback'] = get_string('aifailed', 'aienglishlesson');
+        } else if ($response->aistatus === 'failedlimit') {
+            $data['aifeedback'] = get_string('aifailedlimit', 'aienglishlesson');
         } else if ($response->aistatus === 'running') {
             $data['aifeedback'] = get_string('airunning', 'aienglishlesson');
         } else if ($response->aistatus === 'limited') {
