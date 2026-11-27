@@ -8,17 +8,16 @@ define(['core/str'], function(Str) {
             var preview = root.querySelector('[data-region="preview"]');
             var download = root.querySelector('[data-region="download"]');
             var input = root.querySelector('input[type="file"]');
-            var recorder, stream, timer, objecturl, pending = false;
+            var recorder, stream, objecturl, pending = false;
             var form = root.closest('form');
             var submit = form.querySelector('[type="submit"]');
-            var keys = ['micunavailable', 'micdenied', 'recordingactive', 'recordingready', 'recordingtoolarge'];
+            var keys = ['micunavailable', 'micdenied', 'recordingactive', 'recordingready'];
             Str.get_strings(keys.map(function(key) { return {key: key, component: 'mod_aienglishlesson'}; }))
             .then(function(messages) {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
                     start.disabled = true; status.textContent = messages[0]; return;
                 }
                 var release = function() {
-                    if (timer) { clearTimeout(timer); }
                     if (stream) { stream.getTracks().forEach(function(track) { track.stop(); }); }
                     submit.disabled = false;
                 };
@@ -30,14 +29,12 @@ define(['core/str'], function(Str) {
                         var type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4']
                             .find(function(mime) { return MediaRecorder.isTypeSupported(mime); });
                         recorder = new MediaRecorder(stream, type ? {mimeType: type, audioBitsPerSecond: 64000} : {});
-                        var chunks = [], bytes = 0;
+                        var chunks = [];
                         recorder.ondataavailable = function(event) {
-                            bytes += event.data.size; chunks.push(event.data);
-                            if (bytes > 8 * 1024 * 1024 && recorder.state === 'recording') { recorder.stop(); }
+                            chunks.push(event.data);
                         };
                         recorder.onstop = function() {
                             release(); start.disabled = false; stop.disabled = true;
-                            if (bytes > 8 * 1024 * 1024) { status.textContent = messages[4]; return; }
                             var mime = recorder.mimeType || 'audio/webm';
                             var extension = mime.indexOf('mp4') >= 0 ? 'm4a' : (mime.indexOf('ogg') >= 0 ? 'ogg' : 'webm');
                             var blob = new Blob(chunks, {type: mime});
@@ -54,7 +51,6 @@ define(['core/str'], function(Str) {
                         };
                         recorder.onerror = function() { release(); start.disabled = false; stop.disabled = true; status.textContent = messages[1]; };
                         recorder.start(1000); stop.disabled = false; status.textContent = messages[2];
-                        timer = setTimeout(function() { if (recorder.state === 'recording') { recorder.stop(); } }, 120000);
                     } catch (error) { release(); start.disabled = false; status.textContent = messages[1]; }
                 });
                 stop.addEventListener('click', function() { if (recorder && recorder.state === 'recording') { recorder.stop(); } });
