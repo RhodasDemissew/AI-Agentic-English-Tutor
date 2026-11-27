@@ -11,6 +11,7 @@ $PAGE->set_url('/mod/aienglishlesson/diagnostics.php', ['id' => $id]);
 $PAGE->set_title(get_string('generationdiagnostics', 'aienglishlesson'));
 $PAGE->set_heading($course->fullname);
 $notice = null;
+$providerdetails = [];
 if (data_submitted()) {
     require_sesskey();
     $stage = required_param('stage', PARAM_INT);
@@ -21,8 +22,10 @@ if (data_submitted()) {
     \core\session\manager::write_close();
     \core_php_time_limit::raise(300);
     $start = microtime(true);
+    $provider = get_config('aienglishlesson', 'provider') === 'openrouter' ?
+        new \mod_aienglishlesson\local\openrouter() : new \mod_aienglishlesson\local\gemini();
     try {
-        (new \mod_aienglishlesson\local\gemini())->diagnose($stage, $activity, array_values($files));
+        $provider->diagnose($stage, $activity, array_values($files));
         $notice = get_string('diagnosticstagepass', 'aienglishlesson', $stage);
         $type = 'success';
     } catch (\Throwable $e) {
@@ -33,14 +36,20 @@ if (data_submitted()) {
         $detail = get_string_manager()->string_exists($key, 'aienglishlesson') ? get_string($key, 'aienglishlesson') : $code;
         $notice = get_string('diagnosticstagefail', 'aienglishlesson', (object)['stage' => $stage, 'code' => $detail]);
         $type = 'error';
+        $providerdetails = $provider->diagnostic_details();
     }
     $notice .= ' ' . get_string('diagnosticelapsed', 'aienglishlesson', round(microtime(true) - $start, 1));
 }
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('generationdiagnostics', 'aienglishlesson'));
 echo $OUTPUT->notification(get_string('diagnosticinstructions', 'aienglishlesson'), 'info');
-echo html_writer::div(s(get_string('model', 'aienglishlesson') . ': ' . get_config('aienglishlesson', 'model')));
+echo html_writer::div(s(get_string('model', 'aienglishlesson') . ': ' .
+    (get_config('aienglishlesson', 'provider') === 'openrouter' ? 'openrouter/free' : get_config('aienglishlesson', 'model'))));
 if ($notice !== null) { echo $OUTPUT->notification(s($notice), $type); }
+if ($providerdetails) {
+    echo $OUTPUT->heading(get_string('providererrordetails', 'aienglishlesson'), 3);
+    echo html_writer::tag('pre', s(json_encode($providerdetails, JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE)));
+}
 foreach ([1, 2, 3, 4] as $stage) {
     echo $OUTPUT->single_button(new moodle_url($PAGE->url, ['stage' => $stage]), get_string('diagnosticstage' . $stage, 'aienglishlesson'), 'post');
 }
