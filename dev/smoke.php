@@ -65,6 +65,10 @@ try { source_files::parts(array_fill(0, 6, new stored_file('lesson.txt', 'test')
 catch (moodle_exception $e) { check($e->getMessage() === 'invalidsources', 'file limit'); }
 $pdfparts = source_files::parts([new stored_file('reading.pdf', '%PDF-1.4 fake portable fixture')], '1');
 check(($pdfparts[1]['inlineData']['mimeType'] ?? '') === 'application/pdf', 'PDF media');
+$largepdf = '%PDF-' . str_repeat(' ', 13 * 1024 * 1024);
+$largeparts = source_files::parts([new stored_file('large.pdf', $largepdf)], '');
+check(($largeparts[1]['_media']['mimeType'] ?? '') === 'application/pdf' &&
+    strlen($largeparts[1]['_media']['data']) === strlen($largepdf), 'large PDF kept for provider file upload');
 $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nmZkAAAAASUVORK5CYII=');
 $imageparts = source_files::parts([new stored_file('picture.png', $png)], '');
 check(($imageparts[1]['inlineData']['mimeType'] ?? '') === 'image/png', 'image media');
