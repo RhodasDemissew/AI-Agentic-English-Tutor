@@ -24,7 +24,9 @@ if (optional_param('step', 0, PARAM_INT)) {
     }
     header('Content-Type: application/json');
     header('Cache-Control: no-store');
-    echo json_encode(['status' => $job->status, 'stage' => (int)$job->stage, 'version' => $versionid]);
+    echo json_encode(['status' => $job->status, 'stage' => (int)$job->stage, 'version' => $versionid,
+        'retry' => $job->status === 'queued' && (int)$job->attempts > 0,
+        'attempts' => (int)$job->attempts]);
     exit;
 }
 $PAGE->set_url('/mod/aienglishlesson/preparegeneration.php', ['id' => $id, 'job' => $jobid]);
