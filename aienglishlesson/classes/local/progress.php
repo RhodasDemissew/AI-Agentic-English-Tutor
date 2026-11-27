@@ -25,17 +25,34 @@ class progress {
         $total = count($content['sections']);
         $nextsection = null;
         $sectionofkind = [];
+        $missing = [];
         foreach ($content['sections'] as $i => $section) {
             $sectionofkind[$section['kind']] = $i;
-            if ($nextsection === null && !in_array($i, $donesections, true)) { $nextsection = $i; }
+            if (!in_array($i, $donesections, true)) {
+                if ($nextsection === null) { $nextsection = $i; }
+                $missing[] = ['area' => 'section', 'section' => $i];
+            }
         }
         $hasgames = !empty($content['activities']);
         $hasquiz = isset($content['quiz']);
-        $complete = $nextsection === null && (!$hasgames || $gamescore !== null) && (!$hasquiz || $quizscore !== null);
+        $missingassessments = [];
+        foreach (assessment::SKILLS as $skill) {
+            if (!array_key_exists($skill, $skillscores)) {
+                $missingassessments[] = ['area' => $skill, 'section' => $sectionofkind[$skill] ?? null];
+            }
+        }
+        if ($hasgames && $gamescore === null) { $missingassessments[] = ['area' => 'games', 'section' => null]; }
+        if ($hasquiz && $quizscore === null) { $missingassessments[] = ['area' => 'quiz', 'section' => null]; }
+        $sectionscomplete = $nextsection === null;
+        $assessmentscomplete = !$missingassessments;
+        $missing = array_merge($missing, $missingassessments);
+        $complete = $sectionscomplete && $assessmentscomplete;
+        $gradingpending = $complete && $finalgrade === null;
         $focus = [];
         foreach (assessment::SKILLS as $skill) {
             $score = $skillscores[$skill]['score'] ?? null;
-            if ($score === null || $score < self::FOCUS_BELOW) {
+            if ($complete && $score === null) { $gradingpending = true; }
+            if ($score !== null && $score < self::FOCUS_BELOW) {
                 $focus[] = ['area' => $skill, 'score' => $score, 'section' => $sectionofkind[$skill] ?? null];
             }
         }
@@ -45,12 +62,14 @@ class progress {
         if ($hasquiz && $quizscore !== null && $quizscore < self::FOCUS_BELOW) {
             $focus[] = ['area' => 'quiz', 'score' => $quizscore, 'section' => null];
         }
-        // Missing work first, then the weakest score.
+        // Put the weakest scored area first; missing work is reported separately.
         usort($focus, static function($a, $b) {
-            return [$a['score'] !== null, $a['score']] <=> [$b['score'] !== null, $b['score']];
+            return $a['score'] <=> $b['score'];
         });
         return ['done' => count(array_unique($donesections)), 'total' => $total, 'nextsection' => $nextsection,
             'hasgames' => $hasgames, 'hasquiz' => $hasquiz, 'gamescore' => $gamescore, 'quizscore' => $quizscore,
-            'finalgrade' => $finalgrade, 'complete' => $complete, 'focus' => $focus];
+            'finalgrade' => $finalgrade, 'sectionscomplete' => $sectionscomplete,
+            'assessmentscomplete' => $assessmentscomplete, 'complete' => $complete,
+            'gradingpending' => $gradingpending, 'missing' => $missing, 'focus' => $focus];
     }
 }
