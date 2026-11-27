@@ -6,6 +6,15 @@ class jobs {
     public const MAX_ATTEMPTS = 4;
     /** Provider outcomes that mean "the AI answer was unusable": worth asking again for the same stage. */
     public const RETRY_CONTENT = ['response', 'incomplete', 'shortaudio', 'outputlimit', 'invalidlesson'];
+    /** The primary model gets two attempts per stage before the free Flash fallback is used. */
+    public const FALLBACK_MODEL = 'gemini-3.8-flash';
+    public static function generation_model(string $providerid, string $configuredmodel, int $attempt, array $partial): string {
+        if ($providerid === 'gemini' && $configuredmodel === 'gemini-3.5-flash-lite' &&
+                (($partial['generationmodel'] ?? '') === self::FALLBACK_MODEL || $attempt >= 3)) {
+            return self::FALLBACK_MODEL;
+        }
+        return $configuredmodel;
+    }
     public static function direct(): bool {
         return get_config('aienglishlesson', 'executionmode') !== 'background';
     }
@@ -47,6 +56,13 @@ class jobs {
         try {
             $job = $DB->get_record('aiel_jobs', ['id' => $id]);
             if (!$job || in_array($job->status, ['succeeded', 'failed'], true)) { return; }
+            // Older queued jobs contain five-section stages. Restart them with the smaller layout.
+            if ($job->partial && (!isset(json_decode($job->partial, true)['generationlayout']) ||
+                    !isset(json_decode($job->partial, true)['providerid']))) {
+                $job->stage = 0; $job->partial = null; $job->attempts = 0;
+                $job->status = 'queued';
+                $DB->update_record('aiel_jobs', $job);
+            }
             // A crashed web request can leave a running row. Each stage has its own timeout.
             if ($job->status === 'running' && $job->timemodified > time() - self::stale_after()) { return; }
             if ($job->attempts >= self::MAX_ATTEMPTS) {
@@ -67,22 +83,38 @@ class jobs {
             $files = get_file_storage()->get_area_files($context->id, 'mod_aienglishlesson', 'source', 0, 'id', false);
             if (!$files || count($files) > 5) { throw new \moodle_exception('invalidsources', 'aienglishlesson'); }
             $partial = $job->partial ? json_decode($job->partial, true) : ['sections' => []];
-            if (!is_array($partial) || !is_array($partial['sections'] ?? null) || !in_array((int)$job->stage, [0, 1, 2], true)) {
+            if (!is_array($partial) || !is_array($partial['sections'] ?? null) || !in_array((int)$job->stage, [0, 1, 2, 3, 4], true)) {
                 throw new \moodle_exception('invalidlesson', 'aienglishlesson');
             }
             $fingerprint = hash('sha256', json_encode([(int)$activity->timemodified,
                 array_map(static function($file) { return $file->get_contenthash(); }, array_values($files))]));
-            if ((int)$job->stage === 0) { $partial['fingerprint'] = $fingerprint; }
+            $providerid = get_config('aienglishlesson', 'provider');
+            if ((int)$job->stage === 0) {
+                $partial['fingerprint'] = $fingerprint; $partial['generationlayout'] = 2;
+                $partial['providerid'] = $providerid;
+            }
             else if (($partial['fingerprint'] ?? '') !== $fingerprint) {
                 throw new \moodle_exception('sourcechanged', 'aienglishlesson');
             }
-            $part = ($provider ?? new gemini())->generate_stage($activity, array_values($files), (int)$job->stage, $partial);
-            if ($job->stage < 2) { $partial['sections'] = array_merge($partial['sections'], $part['sections']); }
+            if ($job->stage > 0 && ($partial['providerid'] ?? $providerid) !== $providerid) {
+                throw new provider_error('configuration');
+            }
+            $generator = $provider ?? ($providerid === 'openrouter' ? new openrouter() : new gemini());
+            if ($provider === null && $providerid === 'gemini' && $generator instanceof gemini) {
+                $model = self::generation_model($providerid, (string)get_config('aienglishlesson', 'model'),
+                    (int)$job->attempts, $partial);
+                $generator->use_generation_model($model);
+            }
+            $part = $generator->generate_stage($activity, array_values($files), (int)$job->stage, $partial);
+            if (isset($model) && $model === self::FALLBACK_MODEL) {
+                $partial['generationmodel'] = $model;
+            }
+            if ($job->stage < 4) { $partial['sections'] = array_merge($partial['sections'], $part['sections']); }
             else {
                 $partial['quiz'] = $part['quiz'];
                 if (!empty($part['activities'])) { $partial['activities'] = $part['activities']; }
             }
-            $content = (int)$job->stage === 2 ? gemini::assemble($activity, $partial) : null;
+            $content = (int)$job->stage === 4 ? gemini::assemble($activity, $partial) : null;
             $lock = \core\lock\lock_config::get_lock_factory('mod_aienglishlesson')->get_lock('lesson' . $job->lessonid, 10);
             if (!$lock) { throw new \moodle_exception('busy', 'aienglishlesson'); }
             try {
