@@ -54,28 +54,58 @@ if ($lessoncontent && $version->status === 'published' && !$manage) {
         $heroextra = html_writer::link($practiceurl, get_string('herogames', 'aienglishlesson'), ['class' => 'btn btn-primary aiel-hero-cta']);
     } else if ($summary['hasquiz'] && $summary['quizscore'] === null) {
         $heroextra = html_writer::link($quizpageurl, get_string('heroquiz', 'aienglishlesson'), ['class' => 'btn btn-primary aiel-hero-cta']);
+    } else if (!$summary['assessmentscomplete']) {
+        foreach ($summary['missing'] as $task) {
+            if ($task['area'] !== 'section' && $task['section'] !== null) {
+                $label = get_string('kind_' . $task['area'], 'aienglishlesson');
+                $heroextra = html_writer::link($sectionurl($task['section']), get_string('herosubmitskill', 'aienglishlesson', $label),
+                    ['class' => 'btn btn-primary aiel-hero-cta']);
+                break;
+            }
+        }
+    }
+    if ($summary['missing']) {
+        $items = [];
+        foreach ($summary['missing'] as $task) {
+            $area = $task['area'];
+            if ($area === 'section') {
+                $label = get_string('heromarksection', 'aienglishlesson', s($lessoncontent['sections'][$task['section']]['title']));
+            } else if ($area === 'games' || $area === 'quiz') {
+                $label = get_string('herocompleteactivity', 'aienglishlesson',
+                    get_string($area === 'games' ? 'practicegames' : 'quiz', 'aienglishlesson'));
+            } else {
+                $label = get_string('herosubmitskill', 'aienglishlesson', get_string('kind_' . $area, 'aienglishlesson'));
+            }
+            $url = $area === 'games' ? $practiceurl : ($area === 'quiz' ? $quizpageurl :
+                ($task['section'] !== null ? $sectionurl($task['section']) : null));
+            $items[] = html_writer::tag('li', $url ? html_writer::link($url, $label) : $label);
+        }
+        $herotext .= html_writer::div(html_writer::tag('strong', get_string('heromissing', 'aienglishlesson')) .
+            html_writer::tag('ul', implode('', $items)), 'aiel-hero-summary');
     }
     if ($summary['complete']) {
         // Short end-of-lesson report: what to practise next, or praise when every area is strong.
         $report = html_writer::tag('span', '✓ ' . get_string('lessoncomplete', 'aienglishlesson'), ['class' => 'aiel-hero-done']);
-        if ($summary['finalgrade'] !== null) {
+        if (!$summary['gradingpending']) {
             $report .= html_writer::tag('span', get_string('herofinal', 'aienglishlesson', format_float($summary['finalgrade'], 0)),
                 ['class' => 'aiel-hero-final']);
+        } else {
+            $report .= html_writer::tag('span', get_string('herogradingpending', 'aienglishlesson'),
+                ['class' => 'aiel-hero-final']);
         }
-        if ($summary['focus']) {
+        if (!$summary['gradingpending'] && $summary['focus']) {
             $items = [];
             foreach ($summary['focus'] as $item) {
                 $label = get_string($item['area'] === 'games' ? 'practicegames' :
                     ($item['area'] === 'quiz' ? 'quiz' : 'kind_' . $item['area']), 'aienglishlesson');
-                $text = $item['score'] === null ? get_string('focusmissing', 'aienglishlesson', $label) :
-                    $label . ' ' . format_float($item['score'], 0);
+                $text = $label . ' ' . format_float($item['score'], 0);
                 $url = $item['area'] === 'games' ? $practiceurl : ($item['area'] === 'quiz' ? $quizpageurl :
                     ($item['section'] !== null ? $sectionurl($item['section']) : null));
                 $items[] = $url ? html_writer::link($url, s($text)) : s($text);
             }
             $report .= html_writer::tag('p', html_writer::tag('strong', get_string('focustitle', 'aienglishlesson')) . ' ' .
                 implode(' · ', $items) . ' — ' . get_string('focusadvice', 'aienglishlesson'), ['class' => 'aiel-hero-report']);
-        } else {
+        } else if (!$summary['gradingpending']) {
             $report .= html_writer::tag('p', html_writer::tag('strong', get_string('focusexcellent', 'aienglishlesson')) . ' ' .
                 get_string('focusexcellentdetail', 'aienglishlesson', \mod_aienglishlesson\local\progress::FOCUS_BELOW),
                 ['class' => 'aiel-hero-report aiel-hero-report--good']);
