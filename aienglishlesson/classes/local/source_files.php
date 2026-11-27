@@ -18,7 +18,7 @@ class source_files {
         $totalinline = 0;
         foreach ($files as $file) {
             $ext = strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
-            if (!in_array('.' . $ext, self::extensions(), true) || $file->get_filesize() > pdf::maxbytes() || $file->get_filesize() < 1) {
+            if (!in_array('.' . $ext, self::extensions(), true) || $file->get_filesize() < 1) {
                 throw new \moodle_exception('invalidsources', 'aienglishlesson');
             }
             if ($ext === 'pdf') {
@@ -36,9 +36,10 @@ class source_files {
                 continue;
             }
             $totalinline += strlen($bytes);
-            if ($totalinline > 12 * 1024 * 1024) { throw new \moodle_exception('invalidsources', 'aienglishlesson'); }
             $parts[] = ['text' => 'Source file: ' . $file->get_filename()];
-            $parts[] = ['inlineData' => ['mimeType' => $mime, 'data' => base64_encode($bytes)]];
+            $parts[] = $totalinline > 12 * 1024 * 1024 ?
+                ['_media' => ['mimeType' => $mime, 'data' => $bytes]] :
+                ['inlineData' => ['mimeType' => $mime, 'data' => base64_encode($bytes)]];
         }
         return $parts;
     }
