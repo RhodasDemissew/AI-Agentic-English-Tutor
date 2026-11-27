@@ -37,7 +37,7 @@ The `/usr/bin/pdfinfo` and `/usr/bin/espeak-ng` paths can stay as they are. Miss
 5. Listen and review. Click **Publish approved draft**, and make the activity visible to students when ready.
 6. Sign in as a separate enrolled student. Verify reading, listening, speaking submissions and writing. Student viewing/playback does not call the provider.
 
-For upload mode, open each draft Listening/Speaking section, expand **Upload or replace this section audio**, and choose an MP3 or WAV up to 8 MB matching the displayed script. Save. This also works as a fallback in cloud/local mode. All listening sections need audio before publication. Upload controls are teacher-only. Uploads are allowed only on drafts.
+For upload mode, open each draft Listening/Speaking section, expand **Upload or replace this section audio**, and choose an MP3 or WAV matching the displayed script. Save. This also works as a fallback in cloud/local mode. All listening sections need audio before publication. Upload controls are teacher-only. Uploads are allowed only on drafts.
 
 Editing a draft clears its previous audio to avoid mismatched narration. Finish editing before generating/uploading audio. Saved audio is included in Moodle activity backup/restore.
 
