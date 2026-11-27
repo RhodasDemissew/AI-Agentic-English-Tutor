@@ -10,7 +10,9 @@ echo $OUTPUT->heading(get_string('testconnection', 'aienglishlesson'));
 if (data_submitted()) {
     require_sesskey();
     try {
-        (new \mod_aienglishlesson\local\gemini())->test();
+        $provider = get_config('aienglishlesson', 'provider') === 'openrouter' ?
+            new \mod_aienglishlesson\local\openrouter() : new \mod_aienglishlesson\local\gemini();
+        $provider->test();
         echo $OUTPUT->notification(get_string('connectionsuccess', 'aienglishlesson'), 'success');
     } catch (\Throwable $e) {
         $code = $e instanceof \mod_aienglishlesson\local\provider_error ? $e->getMessage() : 'internal';
