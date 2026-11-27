@@ -22,9 +22,9 @@ try {
             verify($method === 'POST' && $path === 'models/gemini-3.5-flash-lite:generateContent', 'Same generation endpoint and model');
             if ($this->fail) { throw new \mod_aienglishlesson\local\provider_error('http503', true); }
             $full = json_decode($this->content, true);
-            $stageone = json_encode(['readable' => true, 'sections' => array_slice($full['sections'], 0, 5)]);
+            $stageone = json_encode(['readable' => true, 'sections' => array_slice($full['sections'], 0, 2)]);
             return ['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => $this->invalid ? '{"title":"incomplete"}' :
-                (($body['generationConfig']['maxOutputTokens'] ?? 0) === 8192 ? $stageone : (isset($body['generationConfig']['responseMimeType']) ? '{"topic":"English"}' : 'Hello.'))]]]]]];
+                (($body['generationConfig']['maxOutputTokens'] ?? 0) === 65536 ? $stageone : (isset($body['generationConfig']['responseMimeType']) ? '{"topic":"English"}' : 'Hello.'))]]]]]];
         }
     };
     $before = [$DB->count_records('aiel_versions'), $DB->count_records('aiel_jobs'), $DB->count_records('aiel_usage')];
@@ -38,10 +38,10 @@ try {
     $stageprompt = end($promptparts);
     verify(!isset($mock->body['generationConfig']['responseSchema']) &&
         $mock->body['generationConfig']['responseMimeType'] === 'application/json' &&
-        $mock->body['generationConfig']['maxOutputTokens'] === 8192 &&
+        $mock->body['generationConfig']['maxOutputTokens'] === 65536 &&
         $mock->body['generationConfig']['thinkingConfig'] === ['thinkingLevel' => 'minimal'] &&
         strpos($stageprompt['text'], '"audioscript"') !== false,
-        'Full test uses JSON mode, 8192 tokens, minimal thinking, and textual contract in contents');
+        'Split first-group test uses JSON mode, 65536 token ceiling, minimal thinking, and textual contract in contents');
     verify($mock->calls === 3, 'One provider request per explicit test');
     $mock->diagnose(4, $activity, $files);
     verify($mock->body['generationConfig'] === ['maxOutputTokens' => 1024, 'thinkingConfig' => ['thinkingLevel' => 'minimal'], 'responseMimeType' => 'application/json'] &&
@@ -51,7 +51,9 @@ try {
     try { $mock->diagnose(4, $activity, $files); throw new Exception('Invalid diagnostic JSON accepted'); }
     catch (\mod_aienglishlesson\local\provider_error $e) { verify($e->getMessage() === 'response', 'Tiny JSON test rejects wrong structure'); }
     try { $mock->diagnose(3, $activity, $files); throw new Exception('Invalid lesson accepted'); }
-    catch (moodle_exception $e) { verify($e->errorcode === 'invalidlesson', 'Local validator still rejects incomplete JSON lesson'); }
+    catch (\mod_aienglishlesson\local\provider_error $e) {
+        verify($e->getMessage() === 'response', 'Local validator still rejects incomplete JSON lesson');
+    }
     $mock->invalid = false;
     $mock->fail = true;
     try { $mock->diagnose(1, $activity, $files); throw new Exception('Expected failure'); }
