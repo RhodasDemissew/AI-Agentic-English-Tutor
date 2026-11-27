@@ -10,8 +10,7 @@ class mod_aienglishlesson_mod_form extends moodleform_mod {
         $mform->addRule('name', null, 'required', null, 'client');
         $this->standard_intro_elements();
         $mform->addElement('filemanager', 'sourcepdf', get_string('sourcepdf', 'aienglishlesson'), null,
-            ['subdirs' => 0, 'maxfiles' => 5, 'accepted_types' => \mod_aienglishlesson\local\source_files::extensions(),
-             'maxbytes' => \mod_aienglishlesson\local\pdf::maxbytes()]);
+            ['subdirs' => 0, 'maxfiles' => 5, 'accepted_types' => \mod_aienglishlesson\local\source_files::extensions()]);
         $bands = ['adult' => 'Adult developers', 'KG' => 'KG'];
         for ($i = 1; $i <= 12; $i++) { $bands['G' . $i] = 'Grade ' . $i; }
         $mform->addElement('select', 'gradeband', get_string('gradeband', 'aienglishlesson'), $bands);
