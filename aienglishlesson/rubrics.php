@@ -8,11 +8,12 @@ require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/aienglishlesson:manage', $context);
 $version = $DB->get_record('aiel_versions', ['id' => $versionid, 'lessonid' => $cm->instance], '*', MUST_EXIST);
+$content = \mod_aienglishlesson\local\lesson::validate($version->content);
 $url = new moodle_url('/mod/aienglishlesson/rubrics.php', ['id' => $id, 'version' => $versionid]);
 if (data_submitted()) {
     require_sesskey();
     $rubrics = [];
-    foreach (\mod_aienglishlesson\local\assessment::SKILLS as $skill) {
+    foreach (array_column(\mod_aienglishlesson\local\lesson::strands($content), 'id') as $skill) {
         $value = required_param('rubric_' . $skill, PARAM_RAW_TRIMMED);
         if ($value === '' || strlen($value) > 3000) { throw new moodle_exception('invalidrequest'); }
         $rubrics[$skill] = $value;
@@ -29,7 +30,7 @@ echo html_writer::tag('p', get_string('rubricnotice', 'aienglishlesson'));
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 foreach (\mod_aienglishlesson\local\assessment::rubrics($version) as $skill => $text) {
-    echo html_writer::tag('label', ucfirst($skill), ['for' => 'rubric_' . $skill]);
+    echo html_writer::tag('label', s(\mod_aienglishlesson\local\subjects::label($content, $skill)), ['for' => 'rubric_' . $skill]);
     echo html_writer::tag('textarea', s($text), ['id' => 'rubric_' . $skill,
         'name' => 'rubric_' . $skill, 'rows' => 4, 'maxlength' => 3000, 'class' => 'form-control mb-3']);
 }
