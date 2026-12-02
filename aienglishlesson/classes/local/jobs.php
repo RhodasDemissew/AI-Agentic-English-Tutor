@@ -82,7 +82,7 @@ class jobs {
             $context = \context_module::instance($cm->id);
             $files = get_file_storage()->get_area_files($context->id, 'mod_aienglishlesson', 'source', 0, 'id', false);
             if (!$files || count($files) > 5) { throw new \moodle_exception('invalidsources', 'aienglishlesson'); }
-            $partial = $job->partial ? json_decode($job->partial, true) : ['sections' => []];
+            $partial = $job->partial ? json_decode($job->partial, true) : ['sections' => [], 'generationlayout' => 3];
             if (!is_array($partial) || !is_array($partial['sections'] ?? null) || !in_array((int)$job->stage, [0, 1, 2, 3, 4], true)) {
                 throw new \moodle_exception('invalidlesson', 'aienglishlesson');
             }
@@ -90,7 +90,7 @@ class jobs {
                 array_map(static function($file) { return $file->get_contenthash(); }, array_values($files))]));
             $providerid = get_config('aienglishlesson', 'provider');
             if ((int)$job->stage === 0) {
-                $partial['fingerprint'] = $fingerprint; $partial['generationlayout'] = 2;
+                $partial['fingerprint'] = $fingerprint;
                 $partial['providerid'] = $providerid;
             }
             else if (($partial['fingerprint'] ?? '') !== $fingerprint) {
@@ -109,7 +109,9 @@ class jobs {
             if (isset($model) && $model === self::FALLBACK_MODEL) {
                 $partial['generationmodel'] = $model;
             }
-            if ($job->stage < 4) { $partial['sections'] = array_merge($partial['sections'], $part['sections']); }
+            if (($partial['generationlayout'] ?? 2) === 3 && (int)$job->stage === 0) {
+                $partial['plan'] = $part['plan'];
+            } else if ($job->stage < 4) { $partial['sections'] = array_merge($partial['sections'], $part['sections']); }
             else {
                 $partial['quiz'] = $part['quiz'];
                 if (!empty($part['activities'])) { $partial['activities'] = $part['activities']; }
