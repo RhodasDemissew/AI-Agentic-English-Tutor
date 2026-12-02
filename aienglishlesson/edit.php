@@ -25,9 +25,9 @@ if ($data = $form->get_data()) {
         if ($current->timemodified != $data->modified) { throw new moodle_exception('editconflict', 'aienglishlesson'); }
         $originalscripts = array_column($content['sections'], 'audioscript');
         $content['title'] = $data->title;
-        $content['focus'] = $data->focus;
+        if (!\mod_aienglishlesson\local\lesson::is_v2($content)) { $content['focus'] = $data->focus; }
         foreach ($content['sections'] as $i => &$section) {
-            $assessed = in_array($section['kind'], ['reading', 'listening', 'speaking', 'writing'], true);
+            $assessed = \mod_aienglishlesson\local\lesson::assessed($content, $section);
             $section['origin'] = $data->{'origin_' . $i};
             foreach (['title', 'body', 'example', 'practice', 'answer', 'feedback', 'hint', 'simpler', 'extraexample', 'audioscript'] as $key) {
                 if (!$assessed && in_array($key, ['practice', 'answer', 'feedback', 'hint'], true)) { continue; }
