@@ -3,7 +3,7 @@ defined('MOODLE_INTERNAL') || die();
 class backup_aienglishlesson_activity_structure_step extends backup_activity_structure_step {
     protected function define_structure() {
         $root = new backup_nested_element('aienglishlesson', ['id'], ['name', 'intro', 'introformat',
-            'gradeband', 'proficiency', 'topic', 'pagerange', 'duration', 'instructions', 'timecreated', 'timemodified']);
+            'gradeband', 'proficiency', 'subjectoverride', 'topic', 'pagerange', 'duration', 'instructions', 'timecreated', 'timemodified']);
         $versions = new backup_nested_element('versions');
         $version = new backup_nested_element('version', ['id'], ['status', 'content', 'audiostatus', 'rubrics', 'timecreated', 'timemodified']);
         $root->add_child($versions); $versions->add_child($version);
