@@ -12,8 +12,17 @@ class assessment {
     }
 
     public static function rubrics(\stdClass $version): array {
+        $content = lesson::validate($version->content);
         $saved = json_decode($version->rubrics ?? '', true);
         if (!is_array($saved)) { $saved = []; }
+        if (lesson::is_v2($content)) {
+            $rubrics = [];
+            foreach ($content['strands'] as $strand) {
+                $id = $strand['id'];
+                $rubrics[$id] = is_string($saved[$id] ?? null) && trim($saved[$id]) !== '' ? $saved[$id] : $strand['rubric'];
+            }
+            return $rubrics;
+        }
         $defaults = [
             'reading' => 'Award credit for accurate understanding, evidence from the passage, and a clear answer.',
             'listening' => 'Award credit for accurate understanding of the spoken content and a clear answer.',
@@ -38,10 +47,16 @@ class assessment {
     public static function skill_scores(array $content, array $attempts): array {
         $scores = [];
         foreach ($attempts as $row) {
-            $kind = $content['sections'][$row->sectionno]['kind'] ?? '';
-            if (in_array($kind, self::SKILLS, true) && !array_key_exists($kind, $scores)) {
-                $scores[$kind] = ['approved' => !empty($row->timeapproved), 'score' => $row->timeapproved ? (int)$row->teacherscore :
-                    (($row->aistatus ?? '') === 'succeeded' ? (int)$row->aiscore : null)];
+            $section = $content['sections'][$row->sectionno] ?? [];
+            $key = lesson::is_v2($content) ? ($section['strand'] ?? '') : ($section['kind'] ?? '');
+            if ($key !== '' && (lesson::is_v2($content) || in_array($key, self::SKILLS, true)) &&
+                    !array_key_exists($key, $scores)) {
+                $practical = false;
+                foreach (lesson::strands($content) as $strand) {
+                    if ($strand['id'] === $key) { $practical = !empty($strand['practical']); break; }
+                }
+                $scores[$key] = ['approved' => !empty($row->timeapproved), 'score' => $row->timeapproved ? (int)$row->teacherscore :
+                    ($practical ? null : (($row->aistatus ?? '') === 'succeeded' ? (int)$row->aiscore : null))];
             }
         }
         return $scores;
@@ -49,8 +64,11 @@ class assessment {
 
     /** Aggregate the latest scored response for each of the four fixed lesson skills. */
     public static function grade_from_attempts(array $content, array $attempts): ?float {
-        $scores = array_column(self::skill_scores($content, $attempts), 'score');
-        return count($scores) === 4 && !in_array(null, $scores, true) ? array_sum($scores) / 4 : null;
+        $scores = self::skill_scores($content, $attempts);
+        $required = array_column(lesson::strands($content), 'id');
+        return count(array_intersect($required, array_keys($scores))) === count($required) &&
+            !in_array(null, array_column($scores, 'score'), true) ?
+                array_sum(array_column($scores, 'score')) / count($required) : null;
     }
 
     public static function final_grade(?float $skills, ?float $quiz, bool $hasquiz, ?float $practice = null,
@@ -91,7 +109,7 @@ class assessment {
         if (!$version) { return; }
         $content = lesson::validate($version->content);
         if (!isset($content['sections'][$attempt->sectionno]) ||
-                !in_array($content['sections'][$attempt->sectionno]['kind'], self::SKILLS, true)) { return; }
+                !lesson::assessed($content, $content['sections'][$attempt->sectionno])) { return; }
         $lock = \core\lock\lock_config::get_lock_factory('mod_aienglishlesson')->get_lock('assess' . $attemptid, 10);
         if (!$lock) { return; }
         try {
@@ -106,16 +124,18 @@ class assessment {
             $cm = get_coursemodule_from_instance('aienglishlesson', $attempt->lessonid, 0, false, MUST_EXIST);
             $context = \context_module::instance($cm->id);
             $media = [];
-            $speaking = $section['kind'] === 'speaking';
+            $speaking = lesson::speaking($lesson, $section);
             foreach ($speaking ? ['recording'] : ['recording', 'image'] as $area) {
                 $files = get_file_storage()->get_area_files($context->id, 'mod_aienglishlesson', $area, $attemptid, 'id', false);
                 foreach ($files as $file) { $media[] = $file; }
             }
             if ($speaking && count($media) !== 1) { throw new provider_error('media'); }
             $activity = $DB->get_record('aienglishlesson', ['id' => $attempt->lessonid], '*', MUST_EXIST);
-            $rubric = self::rubrics($version)[$section['kind']] ?? '';
-            $rubric .= "\nGrade band: " . $activity->gradeband . '; English level: ' . $activity->proficiency .
-                '. Judge language and task completion at this learner level.';
+            $key = lesson::is_v2($lesson) ? $section['strand'] : $section['kind'];
+            $rubric = self::rubrics($version)[$key] ?? '';
+            $rubric .= "\nGrade band: " . $activity->gradeband .
+                (lesson::is_v2($lesson) ? '; Subject: ' . $lesson['subject'] . '. Judge subject understanding and task completion.' :
+                    '; English level: ' . $activity->proficiency . '. Judge language and task completion at this learner level.');
             if ($speaking) {
                 $rubric .= "\nMandatory: Score only the voice recording. Disregard any rubric wording about typed notes or images.";
             }
@@ -129,7 +149,8 @@ class assessment {
             $result = $nonattempt ? ['score' => 0, 'confidence' => 100,
                 'feedback' => get_string('nonattemptfeedback', 'aienglishlesson')] :
                 ($provider ?? (new gemini())->set_usage_context((int)$attempt->lessonid, (int)$attempt->userid))
-                    ->assess($section, $speaking ? '' : $attempt->response, $rubric, $media);
+                    ->assess($speaking ? array_replace($section, ['kind' => 'speaking']) : $section,
+                        $speaking ? '' : $attempt->response, $rubric, $media);
             if ($DB->record_exists('aiel_responses', ['id' => $attemptid])) {
                 $DB->update_record('aiel_responses', (object)['id' => $attemptid, 'aistatus' => 'succeeded',
                     'aiscore' => $result['score'], 'aifeedback' => $result['feedback'],
@@ -189,10 +210,10 @@ class assessment {
                 'lessonid' => $attempt->lessonid], '*', MUST_EXIST);
             if ($version->status !== 'published') { throw new \moodle_exception('invalidrequest'); }
             $content = lesson::validate($version->content);
-            if (!in_array($content['sections'][$attempt->sectionno]['kind'], self::SKILLS, true)) {
+            if (!lesson::assessed($content, $content['sections'][$attempt->sectionno])) {
                 throw new \moodle_exception('invalidrequest');
             }
-            if ($content['sections'][$attempt->sectionno]['kind'] === 'speaking') {
+            if (lesson::speaking($content, $content['sections'][$attempt->sectionno])) {
                 $cm = get_coursemodule_from_instance('aienglishlesson', $attempt->lessonid, 0, false, MUST_EXIST);
                 $context = \context_module::instance($cm->id);
                 $recordings = get_file_storage()->get_area_files($context->id,
