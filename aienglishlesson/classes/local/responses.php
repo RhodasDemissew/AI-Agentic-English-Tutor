@@ -18,14 +18,14 @@ class responses {
         global $DB;
         $data = lesson::validate($version->content);
         if ($version->status !== 'published' || !isset($data['sections'][$section]) ||
-                !in_array($data['sections'][$section]['kind'], assessment::SKILLS, true) ||
+                !lesson::assessed($data, $data['sections'][$section]) ||
                 empty($data['sections'][$section]['practice']) || strlen($response) > 12000) {
             throw new \moodle_exception('invalidrequest');
         }
-        $speaking = $data['sections'][$section]['kind'] === 'speaking';
+        $speaking = lesson::speaking($data, $data['sections'][$section]);
         $hasfile = $upload && ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
         if ($speaking && !$hasfile) { throw new \moodle_exception('recordingrequired', 'aienglishlesson'); }
-        if ($hasfile && ($data['sections'][$section]['kind'] !== 'speaking' || $upload['error'] !== UPLOAD_ERR_OK ||
+        if ($hasfile && (!$speaking || $upload['error'] !== UPLOAD_ERR_OK ||
             !is_uploaded_file($upload['tmp_name']) || $upload['size'] < 1)) { throw new \moodle_exception('recordingerror', 'aienglishlesson'); }
         $mime = '';
         $extension = '';
