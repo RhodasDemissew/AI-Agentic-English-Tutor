@@ -105,5 +105,12 @@ function xmldb_aienglishlesson_upgrade($oldversion) {
         if (!$manager->table_exists($table)) { $manager->create_table($table); }
         upgrade_mod_savepoint(true, 2026111300, 'aienglishlesson');
     }
+    if ($oldversion < 2026120100) {
+        $manager = $DB->get_manager();
+        $table = new xmldb_table('aienglishlesson');
+        $field = new xmldb_field('subjectoverride', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'proficiency');
+        if (!$manager->field_exists($table, $field)) { $manager->add_field($table, $field); }
+        upgrade_mod_savepoint(true, 2026120100, 'aienglishlesson');
+    }
     return true;
 }
