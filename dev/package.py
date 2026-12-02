@@ -1,8 +1,12 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
+import re
 base = Path('aienglishlesson')
-target = Path('dist/mod_aienglishlesson-0.7.12.zip')
+version = re.search(r"\$plugin->release\s*=\s*'([^']+)'", (base / 'version.php').read_text(encoding='utf-8'))
+if not version:
+    raise RuntimeError('Plugin release not found in version.php')
+target = Path(f'dist/mod_aienglishlesson-{version.group(1)}.zip')
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target, 'w', ZIP_DEFLATED) as z:
     for p in sorted(base.rglob('*')):
