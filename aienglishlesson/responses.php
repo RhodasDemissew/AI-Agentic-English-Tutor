@@ -73,12 +73,15 @@ foreach ($DB->get_records_sql('SELECT r.* FROM {aiel_responses} r WHERE ' . $whe
     if ($r->aistatus === 'running' && $r->timemodified < time() - 180) { $r->aistatus = 'failed'; }
     $version = $currentversion;
     $lesson = \mod_aienglishlesson\local\lesson::validate($version->content);
-    $speaking = $lesson['sections'][$r->sectionno]['kind'] === 'speaking';
+    $speaking = \mod_aienglishlesson\local\lesson::speaking($lesson, $lesson['sections'][$r->sectionno]);
     $recordings = get_file_storage()->get_area_files($context->id,
         'mod_aienglishlesson', 'recording', $r->id, 'id', false);
     echo html_writer::start_tag('section', ['class' => 'aiel-practice', 'id' => 'response-' . $r->id]);
-    echo html_writer::tag('h3', html_writer::tag('span', get_string('kind_' . $lesson['sections'][$r->sectionno]['kind'],
-        'aienglishlesson'), ['class' => 'aiel-chip mr-2']) . s($lesson['sections'][$r->sectionno]['title']));
+    $section = $lesson['sections'][$r->sectionno];
+    $sectionlabel = \mod_aienglishlesson\local\lesson::is_v2($lesson) ?
+        \mod_aienglishlesson\local\subjects::label($lesson, $section['strand']) :
+        get_string('kind_' . $section['kind'], 'aienglishlesson');
+    echo html_writer::tag('h3', html_writer::tag('span', s($sectionlabel), ['class' => 'aiel-chip mr-2']) . s($section['title']));
     echo html_writer::div(s(get_string('versionlabel', 'aienglishlesson', (object)['id' => $version->id, 'status' => $version->status]) . ' · ' . userdate($r->timemodified)));
     if ($speaking) {
         if (trim($r->response) !== '') {
@@ -89,7 +92,7 @@ foreach ($DB->get_records_sql('SELECT r.* FROM {aiel_responses} r WHERE ' . $whe
             echo $OUTPUT->notification(get_string('speakingrecordingmissing', 'aienglishlesson'), 'warning');
         }
     } else {
-        echo html_writer::div(s($r->response), 'aiel-text');
+        echo html_writer::div(\mod_aienglishlesson\local\math::render($r->response, $context), 'aiel-text');
     }
     $images = get_file_storage()->get_area_files($context->id, 'mod_aienglishlesson', 'image', $r->id, 'id', false);
     foreach ($images as $file) {
@@ -118,9 +121,10 @@ foreach ($DB->get_records_sql('SELECT r.* FROM {aiel_responses} r WHERE ' . $whe
     }
     echo html_writer::div($badges, 'aiel-badges');
     if ($r->aistatus === 'succeeded') {
-        echo html_writer::div(s($r->aifeedback), 'aiel-text aiel-feedback');
+        echo html_writer::div(\mod_aienglishlesson\local\math::render($r->aifeedback, $context), 'aiel-text aiel-feedback');
         if (trim((string)($r->aimistake ?? '')) !== '') {
-            echo html_writer::div(html_writer::tag('strong', get_string('focuson', 'aienglishlesson')) . ' ' . s($r->aimistake),
+            echo html_writer::div(html_writer::tag('strong', get_string('focuson', 'aienglishlesson')) . ' ' .
+                \mod_aienglishlesson\local\math::render($r->aimistake, $context),
                 'aiel-callout aiel-callout--focus');
         }
         if (trim((string)($r->aitranscript ?? '')) !== '') {
@@ -130,13 +134,13 @@ foreach ($DB->get_records_sql('SELECT r.* FROM {aiel_responses} r WHERE ' . $whe
     }
     if ($r->timeapproved && trim((string)$r->teacherfeedback) !== '') {
         echo html_writer::div(html_writer::tag('strong', get_string('teacherfeedback', 'aienglishlesson')) . ' ' .
-            s($r->teacherfeedback), 'aiel-callout aiel-callout--teacher');
+            \mod_aienglishlesson\local\math::render($r->teacherfeedback, $context), 'aiel-callout aiel-callout--teacher');
     }
     $latest = $DB->get_records('aiel_responses', ['versionid' => $r->versionid,
         'userid' => $r->userid, 'sectionno' => $r->sectionno], 'id DESC', '*', 0, 1);
     if ($latest && (int)reset($latest)->id === (int)$r->id && $version->status === 'published' &&
             (!$speaking || $recordings) &&
-            in_array($lesson['sections'][$r->sectionno]['kind'], \mod_aienglishlesson\local\assessment::SKILLS, true)) {
+            \mod_aienglishlesson\local\lesson::assessed($lesson, $lesson['sections'][$r->sectionno])) {
         echo html_writer::start_tag('form', ['method' => 'post', 'action' => $actionurl->out(false)]);
         foreach (['sesskey' => sesskey(), 'attempt' => $r->id] as $name => $value) {
             echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
