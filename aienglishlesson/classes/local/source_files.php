@@ -69,6 +69,13 @@ class source_files {
             }
             $xml = $zip->getFromIndex($i);
             if ($xml === false) { continue; }
+            // Office and OpenDocument equations contain structure that strip_tags would lose.
+            // Keep their visible tokens and an explicit warning; the generator must not guess missing operators.
+            $xml = preg_replace_callback('~<(?:m:oMathPara|m:oMath|math:math)\b[^>]*>.*?</(?:m:oMathPara|m:oMath|math:math)>~s',
+                static function($match) {
+                    $tokens = trim(html_entity_decode(strip_tags($match[0]), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                    return ' [EQUATION REQUIRES TEACHER REVIEW: ' . $tokens . '] ';
+                }, $xml);
             $xml = preg_replace('~</(?:w:p|a:p|text:p)>~', "\n", $xml);
             $text .= ' ' . html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
         }
