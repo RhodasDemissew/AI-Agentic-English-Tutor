@@ -1,6 +1,6 @@
-# AI English Lessons - Moodle activity
+# Systems-First AI - Moodle activity
 
-Native `mod_aienglishlesson`, alpha 0.3.0 for Moodle 4.4. Teachers upload a PDF, generate and review a draft, then publish stored content covering reading, listening, speaking and writing. Students use saved content and submit text/audio without AI requests.
+Native `mod_aienglishlesson` for Moodle 4.4. Teachers upload source material, generate and review a subject-aware draft, then publish stored content. New lessons detect a subject, use its assessment strands and adapt teaching sections to the material. Existing English lessons remain valid. Students use saved content and submit text, images or audio as appropriate.
 
 ## Start here
 
