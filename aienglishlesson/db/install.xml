@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<XMLDB PATH="mod/aienglishlesson/db" VERSION="20261110" COMMENT="AI English Lessons tables">
+<XMLDB PATH="mod/aienglishlesson/db" VERSION="20261201" COMMENT="Systems-First AI tables">
   <TABLES>
     <TABLE NAME="aienglishlesson" COMMENT="aienglishlesson">
       <FIELDS>
@@ -10,6 +10,7 @@
         <FIELD NAME="introformat" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0"/>
         <FIELD NAME="gradeband" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="255" DEFAULT="adult"/>
         <FIELD NAME="proficiency" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="255" DEFAULT="unspecified"/>
+        <FIELD NAME="subjectoverride" TYPE="char" NOTNULL="false" SEQUENCE="false" LENGTH="100"/>
         <FIELD NAME="topic" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="255"/>
         <FIELD NAME="pagerange" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="255"/>
         <FIELD NAME="duration" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="60"/>
