@@ -10,11 +10,13 @@ class edit extends \moodleform {
         }
         $f->addElement('text', 'title', get_string('name'), ['size' => 70]); $f->setType('title', PARAM_TEXT);
         $f->addRule('title', null, 'required');
-        $f->addElement('select', 'focus', get_string('focus', 'aienglishlesson'),
-            ['reading' => 'Reading', 'listening' => 'Listening', 'speaking' => 'Speaking', 'writing' => 'Writing']);
-        $f->setDefault('focus', $this->_customdata['content']['focus']);
+        if (!\mod_aienglishlesson\local\lesson::is_v2($this->_customdata['content'])) {
+            $f->addElement('select', 'focus', get_string('focus', 'aienglishlesson'),
+                ['reading' => 'Reading', 'listening' => 'Listening', 'speaking' => 'Speaking', 'writing' => 'Writing']);
+            $f->setDefault('focus', $this->_customdata['content']['focus']);
+        }
         foreach ($this->_customdata['content']['sections'] as $i => $section) {
-            $assessed = in_array($section['kind'], ['reading', 'listening', 'speaking', 'writing'], true);
+            $assessed = \mod_aienglishlesson\local\lesson::assessed($this->_customdata['content'], $section);
             $f->addElement('header', 'section' . $i, $section['title']);
             $f->addElement('select', 'origin_' . $i, get_string('origin', 'aienglishlesson'),
                 ['source' => 'Source', 'generated' => 'Generated', 'mixed' => 'Mixed']);
