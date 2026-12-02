@@ -93,12 +93,13 @@ class audio {
     public static function ready(\stdClass $version, \context_module $context): bool {
         $data = lesson::validate($version->content);
         foreach ($data['sections'] as $i => $section) {
-            if (in_array($section['kind'], ['reading', 'listening', 'speaking', 'writing']) && trim($section['practice'] ?? '') === '') {
+            if (lesson::assessed($data, $section) && trim($section['practice'] ?? '') === '') {
                 return false;
             }
-            if ($section['kind'] === 'listening' && empty($section['audioscript'])) { return false; }
-            if (in_array($section['kind'], ['listening', 'speaking'], true) &&
-                    !empty($section['audioscript']) && !self::file($context, $version->id, $i)) {
+            if (($section['kind'] === 'listening' || (lesson::is_v2($data) && $data['subject'] === 'English' &&
+                    ($section['strand'] ?? '') !== '' && subjects::label($data, $section['strand']) === 'Listening')) &&
+                    empty($section['audioscript'])) { return false; }
+            if (!empty($section['audioscript']) && !self::file($context, $version->id, $i)) {
                 return false;
             }
         }
