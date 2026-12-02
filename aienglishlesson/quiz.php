@@ -74,7 +74,7 @@ if (!$manage && !$review) {
 }
 foreach ($content['quiz'] as $i => $question) {
     echo html_writer::start_tag('section', ['class' => 'aiel-practice aiel-quiz-question']);
-    echo html_writer::tag('h3', s(($i + 1) . '. ' . $question['question']));
+    echo html_writer::tag('h3', \mod_aienglishlesson\local\math::render(($i + 1) . '. ' . $question['question'], $context));
     foreach ($question['choices'] as $j => $choice) {
         $input = ($manage || $review) ? '' : html_writer::empty_tag('input', ['type' => 'radio', 'name' => 'answer_' . $i,
             'value' => $j, 'required' => 'required', 'id' => 'aiel-q-' . $i . '-' . $j]);
@@ -91,7 +91,8 @@ foreach ($content['quiz'] as $i => $question) {
         }
         $attrs = ['class' => $class];
         if ($input !== '') { $attrs['for'] = 'aiel-q-' . $i . '-' . $j; }
-        echo html_writer::tag($input !== '' ? 'label' : 'div', $input . ' ' . s($choice) . $status, $attrs);
+        echo html_writer::tag($input !== '' ? 'label' : 'div', $input . ' ' .
+            \mod_aienglishlesson\local\math::render($choice, $context) . $status, $attrs);
     }
     if ($review) {
         if (!$manage) {
@@ -100,8 +101,9 @@ foreach ($content['quiz'] as $i => $question) {
             echo html_writer::div(get_string(($saved[$i] ?? -1) === $question['correct'] ?
                 'quizcorrect' : 'quizincorrect', 'aienglishlesson'));
         }
-        echo html_writer::div(get_string('correctanswer', 'aienglishlesson', $question['choices'][$question['correct']]));
-        echo html_writer::div(s($question['explanation']), 'aiel-text');
+        echo html_writer::div(\mod_aienglishlesson\local\math::render(get_string('correctanswer', 'aienglishlesson',
+            $question['choices'][$question['correct']]), $context));
+        echo html_writer::div(\mod_aienglishlesson\local\math::render($question['explanation'], $context), 'aiel-text');
     }
     echo html_writer::end_tag('section');
 }
