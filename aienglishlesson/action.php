@@ -11,7 +11,24 @@ require_capability('mod/aienglishlesson:view', $context);
 if (!data_submitted()) { throw new moodle_exception('invalidrequest'); }
 require_sesskey();
 $back = new moodle_url('/mod/aienglishlesson/view.php', ['id' => $id]);
-if ($action === 'generate' || $action === 'resume') {
+if ($action === 'correctsubject') {
+    require_capability('mod/aienglishlesson:manage', $context);
+    $versionid = required_param('version', PARAM_INT);
+    $version = $DB->get_record('aiel_versions', ['id' => $versionid, 'lessonid' => $cm->instance,
+        'status' => 'draft'], '*', MUST_EXIST);
+    $content = \mod_aienglishlesson\local\lesson::validate($version->content);
+    if (!\mod_aienglishlesson\local\lesson::is_v2($content)) { throw new moodle_exception('invalidrequest'); }
+    $subject = trim(required_param('subject', PARAM_TEXT));
+    if ($subject === '' || core_text::strlen($subject) > 100) { throw new moodle_exception('invalidrequest'); }
+    $activity = $DB->get_record('aienglishlesson', ['id' => $cm->instance], '*', MUST_EXIST);
+    $activity->subjectoverride = \mod_aienglishlesson\local\subjects::canonical($subject);
+    $activity->timemodified = max(time(), $activity->timemodified + 1);
+    $DB->update_record('aienglishlesson', $activity);
+    $jobid = \mod_aienglishlesson\local\jobs::queue((int)$cm->instance);
+    if (\mod_aienglishlesson\local\jobs::direct()) {
+        redirect(new moodle_url('/mod/aienglishlesson/preparegeneration.php', ['id' => $id, 'job' => $jobid]));
+    }
+} else if ($action === 'generate' || $action === 'resume') {
     require_capability('mod/aienglishlesson:manage', $context);
     $jobid = \mod_aienglishlesson\local\jobs::queue((int)$cm->instance);
     if (\mod_aienglishlesson\local\jobs::direct()) {
@@ -42,7 +59,9 @@ if ($action === 'generate' || $action === 'resume') {
     try {
         $v = $DB->get_record('aiel_versions', ['id' => $versionid, 'lessonid' => $cm->instance, 'status' => 'draft'], '*', MUST_EXIST);
         if ($v->timemodified != required_param('modified', PARAM_INT)) { throw new moodle_exception('editconflict', 'aienglishlesson'); }
-        \mod_aienglishlesson\local\lesson::validate($v->content);
+        $publishcontent = \mod_aienglishlesson\local\lesson::validate($v->content);
+        if (\mod_aienglishlesson\local\lesson::is_v2($publishcontent) && $publishcontent['formula_warning'] &&
+                !optional_param('formulaack', 0, PARAM_BOOL)) { throw new moodle_exception('invalidrequest'); }
         if (!\mod_aienglishlesson\local\audio::ready($v, $context)) { throw new moodle_exception('notready', 'aienglishlesson'); }
         $tx = $DB->start_delegated_transaction();
         $DB->set_field('aiel_versions', 'status', 'draft', ['lessonid' => $cm->instance, 'status' => 'published']);
