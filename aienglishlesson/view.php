@@ -57,7 +57,9 @@ if ($lessoncontent && $version->status === 'published' && !$manage) {
     } else if (!$summary['assessmentscomplete']) {
         foreach ($summary['missing'] as $task) {
             if ($task['area'] !== 'section' && $task['section'] !== null) {
-                $label = get_string('kind_' . $task['area'], 'aienglishlesson');
+                $label = \mod_aienglishlesson\local\lesson::is_v2($lessoncontent) ?
+                    \mod_aienglishlesson\local\subjects::label($lessoncontent, $task['area']) :
+                    get_string('kind_' . $task['area'], 'aienglishlesson');
                 $heroextra = html_writer::link($sectionurl($task['section']), get_string('herosubmitskill', 'aienglishlesson', $label),
                     ['class' => 'btn btn-primary aiel-hero-cta']);
                 break;
@@ -74,7 +76,10 @@ if ($lessoncontent && $version->status === 'published' && !$manage) {
                 $label = get_string('herocompleteactivity', 'aienglishlesson',
                     get_string($area === 'games' ? 'practicegames' : 'quiz', 'aienglishlesson'));
             } else {
-                $label = get_string('herosubmitskill', 'aienglishlesson', get_string('kind_' . $area, 'aienglishlesson'));
+                $areaLabel = \mod_aienglishlesson\local\lesson::is_v2($lessoncontent) ?
+                    \mod_aienglishlesson\local\subjects::label($lessoncontent, $area) :
+                    get_string('kind_' . $area, 'aienglishlesson');
+                $label = get_string('herosubmitskill', 'aienglishlesson', $areaLabel);
             }
             $url = $area === 'games' ? $practiceurl : ($area === 'quiz' ? $quizpageurl :
                 ($task['section'] !== null ? $sectionurl($task['section']) : null));
@@ -96,8 +101,11 @@ if ($lessoncontent && $version->status === 'published' && !$manage) {
         if (!$summary['gradingpending'] && $summary['focus']) {
             $items = [];
             foreach ($summary['focus'] as $item) {
-                $label = get_string($item['area'] === 'games' ? 'practicegames' :
-                    ($item['area'] === 'quiz' ? 'quiz' : 'kind_' . $item['area']), 'aienglishlesson');
+                $label = in_array($item['area'], ['games', 'quiz'], true) ?
+                    get_string($item['area'] === 'games' ? 'practicegames' : 'quiz', 'aienglishlesson') :
+                    (\mod_aienglishlesson\local\lesson::is_v2($lessoncontent) ?
+                        \mod_aienglishlesson\local\subjects::label($lessoncontent, $item['area']) :
+                        get_string('kind_' . $item['area'], 'aienglishlesson'));
                 $text = $label . ' ' . format_float($item['score'], 0);
                 $url = $item['area'] === 'games' ? $practiceurl : ($item['area'] === 'quiz' ? $quizpageurl :
                     ($item['section'] !== null ? $sectionurl($item['section']) : null));
@@ -179,6 +187,23 @@ if ($manage) {
     if ($details) { echo html_writer::div($details, 'aiel-teacher-details'); }
     if ($version && $version->status === 'draft') {
         $draftcontent = \mod_aienglishlesson\local\lesson::validate($version->content);
+        if (\mod_aienglishlesson\local\lesson::is_v2($draftcontent)) {
+            echo html_writer::tag('p', get_string('subject', 'aienglishlesson') . ': ' . s($draftcontent['subject']));
+            if ($draftcontent['formula_warning']) {
+                echo $OUTPUT->notification(get_string('formulawarning', 'aienglishlesson'), 'warning');
+            }
+            $subjectform = html_writer::start_tag('form', ['method' => 'post',
+                'action' => (new moodle_url('/mod/aienglishlesson/action.php'))->out(false)]);
+            foreach (['id' => $id, 'version' => $version->id, 'action' => 'correctsubject', 'sesskey' => sesskey()] as $key => $value) {
+                $subjectform .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $key, 'value' => $value]);
+            }
+            $subjectform .= html_writer::tag('label', get_string('subject', 'aienglishlesson'), ['for' => 'aiel-subject']);
+            $subjectform .= html_writer::empty_tag('input', ['type' => 'text', 'id' => 'aiel-subject',
+                'name' => 'subject', 'value' => $draftcontent['subject'], 'maxlength' => 100, 'required' => 'required']);
+            $subjectform .= html_writer::tag('button', get_string('correctsubject', 'aienglishlesson'),
+                ['type' => 'submit', 'class' => 'btn btn-secondary']);
+            echo $subjectform . html_writer::end_tag('form');
+        }
         $audiostatus = explode(':', (string)$version->audiostatus)[0];
         if ($audiostatus !== 'ready' && $audiostatus !== 'none') {
             $audiokey = 'audiostatus_' . $audiostatus;
@@ -203,7 +228,22 @@ if ($manage) {
             $url = \mod_aienglishlesson\local\jobs::direct() ? '/mod/aienglishlesson/prepareaudio.php' : '/mod/aienglishlesson/action.php';
             $draftbar .= $OUTPUT->single_button(new moodle_url($url, ['id' => $id, 'version' => $version->id, 'action' => 'audio']), get_string('retryaudio', 'aienglishlesson'), 'post');
         }
-        $draftbar .= $OUTPUT->single_button(new moodle_url('/mod/aienglishlesson/action.php', ['id' => $id, 'version' => $version->id, 'modified' => $version->timemodified, 'action' => 'publish']), get_string('publish', 'aienglishlesson'), 'post', ['type' => 'primary']);
+        if (!empty($draftcontent['formula_warning'])) {
+            $publishform = html_writer::start_tag('form', ['method' => 'post',
+                'action' => (new moodle_url('/mod/aienglishlesson/action.php'))->out(false)]);
+            foreach (['id' => $id, 'version' => $version->id, 'modified' => $version->timemodified,
+                    'action' => 'publish', 'sesskey' => sesskey()] as $key => $value) {
+                $publishform .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $key, 'value' => $value]);
+            }
+            $publishform .= html_writer::tag('label', html_writer::empty_tag('input', ['type' => 'checkbox',
+                'name' => 'formulaack', 'value' => 1, 'required' => 'required']) . ' ' .
+                get_string('formulaack', 'aienglishlesson'));
+            $publishform .= html_writer::tag('button', get_string('publish', 'aienglishlesson'),
+                ['type' => 'submit', 'class' => 'btn btn-primary']);
+            $draftbar .= $publishform . html_writer::end_tag('form');
+        } else {
+            $draftbar .= $OUTPUT->single_button(new moodle_url('/mod/aienglishlesson/action.php', ['id' => $id, 'version' => $version->id, 'modified' => $version->timemodified, 'action' => 'publish']), get_string('publish', 'aienglishlesson'), 'post', ['type' => 'primary']);
+        }
         echo html_writer::div($draftbar, 'aiel-toolbar aiel-toolbar--draft');
     }
 }
@@ -232,9 +272,11 @@ else {
                 ($extra ? html_writer::tag('small', $extra) : ''), 'aiel-grade-card aiel-band-' . $band . ' ' . $class);
         };
         $cards = '';
-        foreach (\mod_aienglishlesson\local\assessment::SKILLS as $skill) {
+        foreach (array_column(\mod_aienglishlesson\local\lesson::strands($content), 'id') as $skill) {
             $info = $skillscores[$skill] ?? null;
-            $cards .= $card(get_string('kind_' . $skill, 'aienglishlesson'), $info ? $info['score'] : null,
+            $label = \mod_aienglishlesson\local\lesson::is_v2($content) ?
+                \mod_aienglishlesson\local\subjects::label($content, $skill) : get_string('kind_' . $skill, 'aienglishlesson');
+            $cards .= $card($label, $info ? $info['score'] : null,
                 $info && $info['approved'] ? '✓ ' . get_string('teacherapproved', 'aienglishlesson') : '');
         }
         if (isset($content['quiz'])) {
@@ -244,8 +286,10 @@ else {
             $cards .= $card(get_string('practicegames', 'aienglishlesson'), $practiceattempt ? (float)$practiceattempt->score : null);
         }
         $final = $grade && $grade->versionid == $version->id ? (float)$grade->grade : null;
+        $weightkey = !empty($content['activities']) ? (isset($content['quiz']) ? 'finalgradeweights' : 'finalgradegames') :
+            (isset($content['quiz']) ? 'finalgradelegacy' : 'finalgradestrands');
         $cards .= $card(get_string('finalgrade', 'aienglishlesson'), $final,
-            get_string(!empty($content['activities']) ? 'finalgradeweights' : 'finalgradelegacy', 'aienglishlesson'), 'aiel-grade-card--final');
+            get_string($weightkey, 'aienglishlesson'), 'aiel-grade-card--final');
         echo html_writer::div($cards, 'aiel-grades');
     }
     if (!$manage) { $content = \mod_aienglishlesson\local\lesson::student_data($content); }
@@ -255,9 +299,9 @@ else {
             str_contains($data['body'], $data['audioscript'])) {
         $data['body'] = trim(str_replace($data['audioscript'], '', $data['body']));
     }
-    $data['lessontitle'] = $content['title']; $data['focus'] = $content['focus'];
-    $data['speaking'] = $data['kind'] === 'speaking';
-    $data['assessed'] = in_array($data['kind'], \mod_aienglishlesson\local\assessment::SKILLS, true);
+    $data['lessontitle'] = $content['title']; $data['focus'] = $content['focus'] ?? $content['subject'];
+    $data['speaking'] = \mod_aienglishlesson\local\lesson::speaking($content, $data);
+    $data['assessed'] = \mod_aienglishlesson\local\lesson::assessed($content, $data);
     $data['young'] = $activity->gradeband === 'KG' || preg_match('/^G[1-4]$/', (string)$activity->gradeband) === 1;
     $data['showexample'] = $data['kind'] === 'workedexample' ? $data['example'] : '';
     $audiofile = \mod_aienglishlesson\local\audio::file($context, $version->id, $section);
@@ -322,7 +366,9 @@ else {
         $data['practiceurl'] = (new moodle_url('/mod/aienglishlesson/practice.php',
             ['id' => $id, 'version' => $version->id]))->out(false);
     }
-    $data['kindlabel'] = get_string('kind_' . $data['kind'], 'aienglishlesson');
+    $data['kindlabel'] = \mod_aienglishlesson\local\lesson::is_v2($content) && $data['kind'] === 'assessment' ?
+        \mod_aienglishlesson\local\subjects::label($content, $data['strand']) :
+        get_string('kind_' . $data['kind'], 'aienglishlesson');
     $data['canuploadaudio'] = $manage && $version->status === 'draft' && !empty($data['audioscript']);
     $data['section'] = $section; $data['sesskey'] = sesskey();
     $data['actionurl'] = (new moodle_url('/mod/aienglishlesson/action.php'))->out(false);
@@ -357,6 +403,16 @@ else {
         if (isset($data['practiceurl'])) { $data['next'] = $data['practiceurl']; }
         else if (isset($data['quizurl'])) { $data['next'] = $data['quizurl']; }
     }
+    foreach (['body', 'audioscript', 'showexample', 'simpler', 'extraexample', 'practice', 'hint', 'answer',
+            'response', 'aifeedback', 'aimistake', 'teacherfeedback'] as $field) {
+        $data[$field . 'html'] = \mod_aienglishlesson\local\math::render((string)($data[$field] ?? ''), $context);
+    }
+    foreach ($data['cards'] as &$card) {
+        foreach (['term', 'meaning', 'example'] as $field) {
+            $card[$field . 'html'] = \mod_aienglishlesson\local\math::render((string)$card[$field], $context);
+        }
+    }
+    unset($card);
     echo $OUTPUT->render_from_template('mod_aienglishlesson/lesson', $data);
 }
 echo $OUTPUT->footer();
