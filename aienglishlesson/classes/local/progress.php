@@ -27,7 +27,7 @@ class progress {
         $sectionofkind = [];
         $missing = [];
         foreach ($content['sections'] as $i => $section) {
-            $sectionofkind[$section['kind']] = $i;
+            $sectionofkind[lesson::is_v2($content) ? ($section['strand'] ?: $section['kind']) : $section['kind']] = $i;
             if (!in_array($i, $donesections, true)) {
                 if ($nextsection === null) { $nextsection = $i; }
                 $missing[] = ['area' => 'section', 'section' => $i];
@@ -36,7 +36,7 @@ class progress {
         $hasgames = !empty($content['activities']);
         $hasquiz = isset($content['quiz']);
         $missingassessments = [];
-        foreach (assessment::SKILLS as $skill) {
+        foreach (array_column(lesson::strands($content), 'id') as $skill) {
             if (!array_key_exists($skill, $skillscores)) {
                 $missingassessments[] = ['area' => $skill, 'section' => $sectionofkind[$skill] ?? null];
             }
@@ -49,7 +49,7 @@ class progress {
         $complete = $sectionscomplete && $assessmentscomplete;
         $gradingpending = $complete && $finalgrade === null;
         $focus = [];
-        foreach (assessment::SKILLS as $skill) {
+        foreach (array_column(lesson::strands($content), 'id') as $skill) {
             $score = $skillscores[$skill]['score'] ?? null;
             if ($complete && $score === null) { $gradingpending = true; }
             if ($score !== null && $score < self::FOCUS_BELOW) {
