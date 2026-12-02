@@ -2,6 +2,23 @@
 namespace mod_aienglishlesson\local;
 defined('MOODLE_INTERNAL') || die();
 class lesson {
+    public static function is_v2(array $data): bool { return ($data['schema_version'] ?? 1) === 2; }
+
+    public static function assessed(array $data, array $section): bool {
+        return self::is_v2($data) ? ($section['kind'] === 'assessment') :
+            in_array($section['kind'], ['reading', 'listening', 'speaking', 'writing'], true);
+    }
+
+    public static function speaking(array $data, array $section): bool {
+        return self::is_v2($data) ? ($data['subject'] === 'English' && $section['kind'] === 'assessment' &&
+            subjects::label($data, $section['strand']) === 'Speaking') : ($section['kind'] === 'speaking');
+    }
+
+    public static function strands(array $data): array {
+        if (self::is_v2($data)) { return $data['strands']; }
+        return array_map(static function($name) { return ['id' => $name, 'name' => ucfirst($name), 'rubric' => '']; },
+            ['reading', 'listening', 'speaking', 'writing']);
+    }
     public const KINDS = ['objectives', 'warmup', 'vocabulary', 'explanation', 'workedexample', 'reading', 'listening', 'speaking', 'writing', 'recap'];
     public static function schema(): array {
         $text = ['type' => 'string'];
@@ -147,6 +164,7 @@ class lesson {
         if (strlen($json) > 150000) { $fail('lessonsize'); }
         try { $data = json_decode($json, true, 32, JSON_THROW_ON_ERROR); }
         catch (\Throwable $e) { $fail('lessonshape'); }
+        if (is_array($data) && ($data['schema_version'] ?? null) === 2) { return self::validate_v2($data, $fail); }
         if (!is_array($data) || array_diff(array_keys($data), ['title', 'focus', 'readable', 'sections', 'quiz', 'activities'])) { $fail('lessonshape'); }
         if (!self::text_ok($data['title'] ?? null, 255)) { $fail('lessontext'); }
         if (trim($data['title']) === '' || !in_array($data['focus'] ?? '', ['reading', 'listening', 'speaking', 'writing'], true) ||
@@ -168,6 +186,55 @@ class lesson {
             $clean = self::clean_activities($data['activities']);
             if ($clean === null || count($clean) !== count($data['activities'])) { $fail('lessongames'); }
         }
+        return $data;
+    }
+
+    private static function validate_v2(array $data, callable $fail): array {
+        if (array_diff(array_keys($data), ['schema_version', 'title', 'subject', 'strands', 'sections', 'quiz', 'activities', 'readable', 'formula_warning']) ||
+                !self::text_ok($data['title'] ?? null, 255) || trim($data['title']) === '' ||
+                !self::text_ok($data['subject'] ?? null, 100) || trim($data['subject']) === '' ||
+                ($data['readable'] ?? null) !== true || !is_array($data['strands'] ?? null) ||
+                !array_is_list($data['strands']) || count($data['strands']) < 3 || count($data['strands']) > 6 ||
+                !is_array($data['sections'] ?? null) || !array_is_list($data['sections']) ||
+                count($data['sections']) < count($data['strands']) + 2 || count($data['sections']) > 20 ||
+                !is_bool($data['formula_warning'] ?? null)) { $fail('lessonshape'); }
+        $ids = [];
+        foreach ($data['strands'] as $i => $strand) {
+            if (!is_array($strand) || array_diff(array_keys($strand), ['id', 'name', 'rubric', 'practical']) ||
+                    ($strand['id'] ?? null) !== subjects::strand_id($i) ||
+                    !self::text_ok($strand['name'] ?? null, 100) || trim($strand['name']) === '' ||
+                    !self::text_ok($strand['rubric'] ?? null, 3000) || trim($strand['rubric']) === '' ||
+                    !is_bool($strand['practical'] ?? null)) { $fail('lessonshape'); }
+            $ids[$strand['id']] = 0;
+        }
+        if (count(array_unique(array_column($data['strands'], 'name'))) !== count($ids)) { $fail('lessonshape'); }
+        foreach ($data['sections'] as $section) {
+            if (!is_array($section) || array_diff(array_keys($section), ['kind', 'title', 'body', 'example', 'practice', 'answer',
+                    'feedback', 'hint', 'simpler', 'extraexample', 'audioscript', 'origin', 'cards', 'strand']) ||
+                    !in_array($section['kind'] ?? null, ['objectives', 'warmup', 'concepts', 'explanation', 'workedexample',
+                        'investigation', 'case_study', 'demonstration', 'guided_practice', 'assessment', 'recap', 'reading',
+                        'listening', 'speaking', 'writing'], true) ||
+                    !in_array($section['origin'] ?? null, ['source', 'generated', 'mixed'], true)) { $fail('lessonshape'); }
+            foreach (self::SECTION_LIMITS as $key => $max) {
+                if (!self::text_ok($section[$key] ?? '', $max)) { $fail('lessontext'); }
+            }
+            if (trim($section['title']) === '' || trim($section['body']) === '' ||
+                    !is_array($section['cards'] ?? null) || count($section['cards']) > 20) { $fail('lessonshape'); }
+            foreach ($section['cards'] as $card) {
+                if (!is_array($card) || array_diff(array_keys($card), ['term', 'meaning', 'example'])) { $fail('lessoncards'); }
+                foreach (['term', 'meaning', 'example'] as $field) {
+                    if (!self::text_ok($card[$field] ?? null, 1000) || trim($card[$field]) === '') { $fail('lessoncards'); }
+                }
+            }
+            if ($section['kind'] === 'assessment') {
+                if (!isset($ids[$section['strand'] ?? '']) || trim($section['practice']) === '' ||
+                        trim($section['answer']) === '') { $fail('lessontask'); }
+                $ids[$section['strand']]++;
+            } else if (($section['strand'] ?? '') !== '') { $fail('lessonshape'); }
+        }
+        if (count(array_filter($ids, static function($count) { return $count !== 1; })) > 0) { $fail('lessonshape'); }
+        if (isset($data['quiz']) && self::quiz_problem($data['quiz']) !== null) { $fail('quizcount'); }
+        if (isset($data['activities']) && self::clean_activities($data['activities']) === null) { $fail('lessongames'); }
         return $data;
     }
 
@@ -247,9 +314,13 @@ class lesson {
     public static function student_data(array $data): array {
         foreach ($data['sections'] as &$section) {
             unset($section['answer'], $section['feedback']);
-            if (!in_array($section['kind'], ['reading', 'listening', 'speaking', 'writing'], true)) {
+            if (!self::assessed($data, $section)) {
                 unset($section['practice'], $section['hint']);
             }
+        }
+        if (self::is_v2($data)) {
+            foreach ($data['strands'] as &$strand) { unset($strand['rubric']); }
+            unset($strand);
         }
         if (isset($data['quiz'])) {
             foreach ($data['quiz'] as &$question) { unset($question['correct'], $question['explanation']); }
@@ -263,7 +334,7 @@ class lesson {
         $references = [];
         $visualword = '/\b(picture|pictures|pictured|image|images|photo|photos|photograph|photographs|diagram|diagrams|figure|figures|illustration|illustrations|drawing|drawings|chart|charts|graph|graphs|map|maps)\b/iu';
         foreach ($data['sections'] ?? [] as $i => $section) {
-            if (in_array($section['kind'] ?? '', ['reading', 'listening', 'speaking', 'writing'], true) &&
+            if (self::assessed($data, $section) &&
                     preg_match($visualword, $section['practice'] ?? '')) {
                 $references[] = ['type' => 'section', 'index' => $i];
             }
