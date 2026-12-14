@@ -6,6 +6,10 @@ class jobs {
     public const MAX_ATTEMPTS = 4;
     /** Provider outcomes that mean "the AI answer was unusable": worth asking again for the same stage. */
     public const RETRY_CONTENT = ['response', 'incomplete', 'shortaudio', 'outputlimit', 'invalidlesson'];
+    public static function restart_required($partial): bool {
+        return !is_array($partial) || ($partial['generationlayout'] ?? 0) !== 4 ||
+            !isset($partial['providerid']);
+    }
     /** The primary model gets two attempts per stage before the free Flash fallback is used. */
     public const FALLBACK_MODEL = 'gemini-3.8-flash';
     public static function generation_model(string $providerid, string $configuredmodel, int $attempt, array $partial): string {
@@ -21,7 +25,7 @@ class jobs {
     public static function stale_after(): int {
         return min(360, max(180, (int)(get_config('aienglishlesson', 'timeout') ?: 120) + 60));
     }
-    public static function queue(int $lessonid): int {
+    public static function queue(int $lessonid, bool $resumequiz = false): int {
         global $DB;
         $lock = \core\lock\lock_config::get_lock_factory('mod_aienglishlesson')->get_lock('lesson' . $lessonid, 10);
         if (!$lock) { throw new \moodle_exception('busy', 'aienglishlesson'); }
@@ -32,6 +36,21 @@ class jobs {
                     self::schedule((int)$existing->id);
                 }
                 return (int)$existing->id;
+            }
+            if ($resumequiz) {
+                $failedjobs = $DB->get_records('aiel_jobs', ['lessonid' => $lessonid, 'status' => 'failed',
+                    'stage' => 4, 'diagnostic' => 'quizcount'], 'id DESC', '*', 0, 1);
+                $failed = $failedjobs ? reset($failedjobs) : false;
+                $saved = $failed && $failed->partial ? json_decode($failed->partial, true) : null;
+                if ($failed && !self::restart_required($saved) && is_array($saved['quiz'] ?? null)) {
+                    $failed->status = 'queued';
+                    $failed->attempts = 0;
+                    $failed->diagnostic = '';
+                    $failed->timemodified = time();
+                    $DB->update_record('aiel_jobs', $failed);
+                    if (!self::direct()) { self::schedule((int)$failed->id); }
+                    return (int)$failed->id;
+                }
             }
             $transaction = $DB->start_delegated_transaction();
             $id = $DB->insert_record('aiel_jobs', (object)['lessonid' => $lessonid, 'status' => 'queued',
@@ -56,9 +75,9 @@ class jobs {
         try {
             $job = $DB->get_record('aiel_jobs', ['id' => $id]);
             if (!$job || in_array($job->status, ['succeeded', 'failed'], true)) { return; }
-            // Older queued jobs contain five-section stages. Restart them with the smaller layout.
-            if ($job->partial && (!isset(json_decode($job->partial, true)['generationlayout']) ||
-                    !isset(json_decode($job->partial, true)['providerid']))) {
+            // Restart unfinished jobs from older strict layouts without touching saved lesson versions.
+            $savedpartial = $job->partial ? json_decode($job->partial, true) : null;
+            if ($job->partial && self::restart_required($savedpartial)) {
                 $job->stage = 0; $job->partial = null; $job->attempts = 0;
                 $job->status = 'queued';
                 $DB->update_record('aiel_jobs', $job);
@@ -82,8 +101,10 @@ class jobs {
             $context = \context_module::instance($cm->id);
             $files = get_file_storage()->get_area_files($context->id, 'mod_aienglishlesson', 'source', 0, 'id', false);
             if (!$files || count($files) > 5) { throw new \moodle_exception('invalidsources', 'aienglishlesson'); }
-            $partial = $job->partial ? json_decode($job->partial, true) : ['sections' => [], 'generationlayout' => 3];
-            if (!is_array($partial) || !is_array($partial['sections'] ?? null) || !in_array((int)$job->stage, [0, 1, 2, 3, 4], true)) {
+            $partial = $job->partial ? json_decode($job->partial, true) :
+                ['sections' => [], 'sectionmap' => [], 'generationlayout' => 4];
+            if (!is_array($partial) || !is_array($partial['sectionmap'] ?? null) ||
+                    !in_array((int)$job->stage, [0, 1, 2, 3, 4], true)) {
                 throw new \moodle_exception('invalidlesson', 'aienglishlesson');
             }
             $fingerprint = hash('sha256', json_encode([(int)$activity->timemodified,
@@ -109,14 +130,19 @@ class jobs {
             if (isset($model) && $model === self::FALLBACK_MODEL) {
                 $partial['generationmodel'] = $model;
             }
-            if (($partial['generationlayout'] ?? 2) === 3 && (int)$job->stage === 0) {
+            if ((int)$job->stage === 0) {
                 $partial['plan'] = $part['plan'];
-            } else if ($job->stage < 4) { $partial['sections'] = array_merge($partial['sections'], $part['sections']); }
+            } else if ($job->stage < 4) {
+                $partial['sectionmap'] = array_replace($partial['sectionmap'], $part['sectionmap']);
+            }
             else {
                 $partial['quiz'] = $part['quiz'];
+                if (isset($part['sectionmap'])) { $partial['sectionmap'] = $part['sectionmap']; }
                 if (!empty($part['activities'])) { $partial['activities'] = $part['activities']; }
             }
-            $content = (int)$job->stage === 4 ? gemini::assemble($activity, $partial) : null;
+            $quizpending = (int)$job->stage === 4 &&
+                lesson::quiz_ready_v2($partial['quiz'] ?? null) !== null;
+            $content = (int)$job->stage === 4 && !$quizpending ? gemini::assemble($activity, $partial) : null;
             $lock = \core\lock\lock_config::get_lock_factory('mod_aienglishlesson')->get_lock('lesson' . $job->lessonid, 10);
             if (!$lock) { throw new \moodle_exception('busy', 'aienglishlesson'); }
             try {
@@ -124,7 +150,11 @@ class jobs {
                 if (!$current || $current->status !== 'running' ||
                         (int)$current->attempts !== (int)$job->attempts) { return; }
                 $transaction = $DB->start_delegated_transaction();
-                if ($content === null) {
+                if ($quizpending) {
+                    $current->partial = json_encode($partial, JSON_UNESCAPED_UNICODE);
+                    $current->status = $current->attempts < self::MAX_ATTEMPTS ? 'queued' : 'failed';
+                    $current->diagnostic = 'quizcount';
+                } else if ($content === null) {
                     $current->partial = json_encode($partial, JSON_UNESCAPED_UNICODE);
                     $current->stage++; $current->attempts = 0;
                     $current->status = 'queued'; $current->diagnostic = '';
@@ -147,7 +177,8 @@ class jobs {
                 if (!$current || $current->status !== 'running' ||
                         (int)$current->attempts !== (int)$job->attempts) { return; }
                 $code = $e instanceof provider_error ? $e->getMessage() :
-                    ($e instanceof \moodle_exception ? $e->errorcode : 'internal');
+                    ($e instanceof \moodle_exception ?
+                        ($e->errorcode === 'invalidlesson' ? lesson::$failure : $e->errorcode) : 'internal');
                 // Unusable AI output is retried for this stage only; finished stages are kept.
                 $contentproblem = in_array($code, self::RETRY_CONTENT, true) || strpos($code, 'lesson') === 0 ||
                     strpos($code, 'quiz') === 0;

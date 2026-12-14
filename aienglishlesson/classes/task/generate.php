@@ -10,5 +10,10 @@ class generate extends \core\task\adhoc_task {
             $status = $DB->get_field('aiel_jobs', 'status', ['id' => $jobid]);
             if ($status !== 'queued') { break; }
         }
+        if ($status === 'queued') {
+            $next = new self();
+            $next->set_custom_data(['jobid' => $jobid]);
+            \core\task\manager::queue_adhoc_task($next, false);
+        }
     }
 }
