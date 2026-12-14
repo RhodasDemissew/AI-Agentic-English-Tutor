@@ -1,15 +1,15 @@
-# AI English Lessons 0.6.7
+# Systems-First AI 0.8.6
 
-Moodle 4.4 activity with staged lesson generation, teacher review, four assessed skills, a ten-question quiz, cached audio and one final gradebook item.
+Moodle 4.4 activity with subject-aware lesson generation, teacher review, assessed strands, a ten-question quiz, audio when needed and one final gradebook item.
 
-Install this ZIP over the existing plugin without uninstalling it, then complete Moodle's database upgrade. Existing published lessons without a quiz keep skills-only grading. New generated drafts include a quiz; review and edit its questions before publishing.
+Install this ZIP over the existing plugin without uninstalling it, then complete Moodle's plugin upgrade. Existing published lessons retain their content and grading. New lessons adapt their sections and rubrics to the subject, and keep valid sections when the AI omits others.
 
 ## Teacher flow
 
 1. Create or edit an activity. Add one to five source files: PDF, DOCX, PPTX, ODT, TXT, MD, CSV, HTML/HTM, PNG, JPEG or WebP. A page range applies only to one PDF.
-2. Set the grade band and English level. The new activity duration defaults to 60 minutes.
-3. Generate the lesson. Direct mode runs three browser requests in sequence; keep the preparation page open. Background mode requires Moodle cron.
-4. Review the draft, the quiz and the generated audio. Generated speech starts automatically when configured. Failed audio sections can be retried or replaced with uploaded MP3/WAV.
+2. Set the grade or age band. The new activity duration defaults to 60 minutes.
+3. Generate the lesson. Direct mode runs staged browser requests; keep the preparation page open while the lesson and ten-question quiz are prepared. Background mode requires Moodle cron.
+4. Review the draft, its ten distinct quiz questions and the generated audio. Generated speech starts automatically when configured. Failed audio sections can be retried or replaced with uploaded MP3/WAV.
 5. Publish the approved draft. Learners can submit responses and retake the same ten-question quiz. The latest completed quiz attempt counts.
 
 ## Grading
