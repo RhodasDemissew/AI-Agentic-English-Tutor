@@ -17,6 +17,9 @@ namespace mod_aienglishlesson\local {
 namespace {
     require_once __DIR__ . '/../aienglishlesson/classes/local/provider.php';
     require_once __DIR__ . '/../aienglishlesson/classes/local/provider_error.php';
+    require_once __DIR__ . '/../aienglishlesson/classes/local/subjects.php';
+    require_once __DIR__ . '/../aienglishlesson/classes/local/math.php';
+    require_once __DIR__ . '/../aienglishlesson/classes/local/adaptive.php';
     require_once __DIR__ . '/../aienglishlesson/classes/local/gemini.php';
     require_once __DIR__ . '/../aienglishlesson/classes/local/jobs.php';
     require_once __DIR__ . '/../aienglishlesson/classes/local/lesson.php';
@@ -132,15 +135,11 @@ namespace {
     }
     $mock->invalidjson = false;
     $mock->malformed = true;
-    try {
-        $mock->diagnose(3, $activity, []);
-        throw new \RuntimeException('Malformed section list accepted');
-    } catch (\mod_aienglishlesson\local\provider_error $e) {
-        $details = $mock->diagnostic_details();
-        if ($e->getMessage() !== 'response' || ($details['validation_failure'] ?? '') !== 'section_count_or_type' ||
-                ($details['expected_sections'] ?? null) !== 2 || ($details['received_sections'] ?? null) !== 0) {
-            throw new \RuntimeException('Malformed section diagnostic missing');
-        }
+    $mock->diagnose(3, $activity, []);
+    $plan = $mock->generate_stage($activity, [], 0,
+        ['sections' => [], 'sectionmap' => [], 'generationlayout' => 4])['plan'];
+    if ($plan['subject'] !== 'General studies' || count($plan['outline']) < 3) {
+        throw new \RuntimeException('Adaptive subject fallback failed');
     }
     echo "Split generation checks passed\n";
 }
