@@ -81,7 +81,9 @@ foreach ($DB->get_records_sql('SELECT r.* FROM {aiel_responses} r WHERE ' . $whe
     $sectionlabel = \mod_aienglishlesson\local\lesson::is_v2($lesson) ?
         \mod_aienglishlesson\local\subjects::label($lesson, $section['strand']) :
         get_string('kind_' . $section['kind'], 'aienglishlesson');
-    echo html_writer::tag('h3', html_writer::tag('span', s($sectionlabel), ['class' => 'aiel-chip mr-2']) . s($section['title']));
+    echo html_writer::tag('h3', html_writer::tag('span',
+        s(\mod_aienglishlesson\local\math::heading($sectionlabel)), ['class' => 'aiel-chip mr-2 nolink']) .
+        s(\mod_aienglishlesson\local\math::heading($section['title'])), ['class' => 'nolink']);
     echo html_writer::div(s(get_string('versionlabel', 'aienglishlesson', (object)['id' => $version->id, 'status' => $version->status]) . ' · ' . userdate($r->timemodified)));
     if ($speaking) {
         if (trim($r->response) !== '') {

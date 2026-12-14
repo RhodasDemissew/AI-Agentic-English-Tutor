@@ -166,7 +166,8 @@ foreach ($activities as $i => $activity) {
             ['class' => 'aiel-chip ' . ($correct ? 'aiel-chip--good' : 'aiel-chip--bad')]);
     }
     echo html_writer::div($head, 'aiel-game-head');
-    echo html_writer::tag('h3', s(($i + 1) . '. ' . $activity['prompt']));
+    echo html_writer::tag('h3', s(($i + 1) . '. ' .
+        \mod_aienglishlesson\local\math::heading($activity['prompt'])), ['class' => 'nolink']);
     if ($activity['type'] === 'order') {
         $words = \mod_aienglishlesson\local\practice::shuffled($activity['items'], $seed);
         if ($form) {

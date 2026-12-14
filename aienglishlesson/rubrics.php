@@ -30,7 +30,9 @@ echo html_writer::tag('p', get_string('rubricnotice', 'aienglishlesson'));
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 foreach (\mod_aienglishlesson\local\assessment::rubrics($version) as $skill => $text) {
-    echo html_writer::tag('label', s(\mod_aienglishlesson\local\subjects::label($content, $skill)), ['for' => 'rubric_' . $skill]);
+    echo html_writer::tag('label', s(\mod_aienglishlesson\local\math::heading(
+        \mod_aienglishlesson\local\subjects::label($content, $skill))), ['for' => 'rubric_' . $skill,
+            'class' => 'nolink']);
     echo html_writer::tag('textarea', s($text), ['id' => 'rubric_' . $skill,
         'name' => 'rubric_' . $skill, 'rows' => 4, 'maxlength' => 3000, 'class' => 'form-control mb-3']);
 }

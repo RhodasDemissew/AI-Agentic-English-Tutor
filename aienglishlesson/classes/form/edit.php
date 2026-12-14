@@ -5,6 +5,7 @@ require_once($CFG->libdir . '/formslib.php');
 class edit extends \moodleform {
     public function definition() {
         $f = $this->_form;
+        $plain = [\mod_aienglishlesson\local\math::class, 'plain'];
         foreach (['id', 'version', 'modified'] as $key) {
             $f->addElement('hidden', $key, $this->_customdata[$key]); $f->setType($key, PARAM_INT);
         }
@@ -17,7 +18,8 @@ class edit extends \moodleform {
         }
         foreach ($this->_customdata['content']['sections'] as $i => $section) {
             $assessed = \mod_aienglishlesson\local\lesson::assessed($this->_customdata['content'], $section);
-            $f->addElement('header', 'section' . $i, $section['title']);
+            $f->addElement('header', 'section' . $i,
+                \mod_aienglishlesson\local\math::heading($section['title']));
             $f->addElement('select', 'origin_' . $i, get_string('origin', 'aienglishlesson'),
                 ['source' => 'Source', 'generated' => 'Generated', 'mixed' => 'Mixed']);
             $f->setDefault('origin_' . $i, $section['origin']);
@@ -25,13 +27,13 @@ class edit extends \moodleform {
                 if (!$assessed && in_array($key, ['practice', 'answer', 'feedback', 'hint'], true)) { continue; }
                 $f->addElement('textarea', $key . '_' . $i, get_string($key, 'aienglishlesson'), ['rows' => $key === 'body' ? 6 : 3, 'cols' => 80]);
                 $f->setType($key . '_' . $i, PARAM_TEXT);
-                $f->setDefault($key . '_' . $i, $section[$key] ?? '');
+                $f->setDefault($key . '_' . $i, $plain($section[$key] ?? ''));
             }
             foreach ($section['cards'] as $j => $card) {
                 foreach (['term', 'meaning', 'example'] as $key) {
                     $name = 'card_' . $i . '_' . $j . '_' . $key;
                     $f->addElement('text', $name, get_string($key, 'aienglishlesson'), ['size' => 70]);
-                    $f->setType($name, PARAM_TEXT); $f->setDefault($name, $card[$key]);
+                    $f->setType($name, PARAM_TEXT); $f->setDefault($name, $plain($card[$key]));
                 }
             }
         }
@@ -40,11 +42,11 @@ class edit extends \moodleform {
                 $f->addElement('header', 'quiz' . $i, get_string('quizquestion', 'aienglishlesson', $i + 1));
                 $name = 'quiz_question_' . $i;
                 $f->addElement('textarea', $name, get_string('question', 'aienglishlesson'), ['rows' => 2, 'cols' => 80]);
-                $f->setType($name, PARAM_TEXT); $f->setDefault($name, $question['question']);
+                $f->setType($name, PARAM_TEXT); $f->setDefault($name, $plain($question['question']));
                 foreach ($question['choices'] as $j => $choice) {
                     $name = 'quiz_choice_' . $i . '_' . $j;
                     $f->addElement('text', $name, get_string('choice', 'aienglishlesson', $j + 1), ['size' => 80]);
-                    $f->setType($name, PARAM_TEXT); $f->setDefault($name, $choice);
+                    $f->setType($name, PARAM_TEXT); $f->setDefault($name, $plain($choice));
                 }
                 $name = 'quiz_correct_' . $i;
                 $f->addElement('select', $name, get_string('correctchoice', 'aienglishlesson'),
@@ -52,7 +54,7 @@ class edit extends \moodleform {
                 $f->setDefault($name, $question['correct']);
                 $name = 'quiz_explanation_' . $i;
                 $f->addElement('textarea', $name, get_string('explanation', 'aienglishlesson'), ['rows' => 2, 'cols' => 80]);
-                $f->setType($name, PARAM_TEXT); $f->setDefault($name, $question['explanation']);
+                $f->setType($name, PARAM_TEXT); $f->setDefault($name, $plain($question['explanation']));
             }
         }
         if (!empty($this->_customdata['content']['activities'])) {
@@ -90,7 +92,7 @@ class edit extends \moodleform {
                 }
             }
         }
-        $f->setDefault('title', $this->_customdata['content']['title']);
+        $f->setDefault('title', $plain($this->_customdata['content']['title']));
         $this->add_action_buttons(true, get_string('savechanges'));
     }
 }

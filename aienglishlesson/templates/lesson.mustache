@@ -5,13 +5,13 @@
     <ol>{{#navigation}}<li class="{{#done}}aiel-nav-done{{/done}}"><a href="{{url}}" {{#current}}aria-current="step"{{/current}}>{{title}}</a> {{#done}}<span class="aiel-nav-tick" aria-label="{{#str}}completed, aienglishlesson{{/str}}">✓</span>{{/done}}</li>{{/navigation}}{{#practiceurl}}<li class="aiel-nav-extra"><a href="{{practiceurl}}">{{#str}}practicegames, aienglishlesson{{/str}}</a></li>{{/practiceurl}}{{#quizurl}}<li class="aiel-nav-extra"><a href="{{quizurl}}">{{#str}}quiz, aienglishlesson{{/str}}</a></li>{{/quizurl}}</ol>
   </nav>
   <article class="aiel-content {{#young}}aiel-content--young{{/young}}">
-    <div class="aiel-section-chips"><span class="aiel-chip">{{kindlabel}}</span>{{#assessed}}<span class="aiel-chip aiel-chip--scored">{{#str}}scoredsection, aienglishlesson{{/str}}</span>{{/assessed}}</div>
+    <div class="aiel-section-chips"><span class="aiel-chip nolink">{{kindlabel}}</span>{{#assessed}}<span class="aiel-chip aiel-chip--scored nolink">{{#str}}scoredsection, aienglishlesson{{/str}}</span>{{/assessed}}</div>
     {{#teacher}}<p class="aiel-meta">{{#str}}focus, aienglishlesson{{/str}}: {{focus}} · {{#str}}origin, aienglishlesson{{/str}}: {{origin}}</p>{{/teacher}}
     {{#young}}<div class="aiel-young-visual" aria-hidden="true">
       <svg class="aiel-young-book" viewBox="0 0 120 80" focusable="false"><path d="M60 20C44 10 26 10 10 17v48c17-7 34-6 50 4V20Zm0 0c16-10 34-10 50-3v48c-17-7-34-6-50 4V20Z" fill="#fff" stroke="#164a88" stroke-width="4" stroke-linejoin="round"/><path d="M60 21v47M20 29c11-3 22-2 31 2M20 40c11-3 22-2 31 2M69 31c10-4 21-5 31-2M69 43c10-4 21-5 31-2" fill="none" stroke="#4a91d8" stroke-width="3" stroke-linecap="round"/></svg>
       <span class="aiel-young-spark aiel-young-spark--one"></span><span class="aiel-young-spark aiel-young-spark--two"></span>
     </div>{{/young}}
-    <h2>{{title}}</h2>
+    <h2 class="nolink">{{title}}</h2>
     {{#canuploadaudio}}<details class="my-3"><summary>{{#str}}uploadlessonaudio, aienglishlesson{{/str}}</summary>
       <p>{{#str}}uploadlessonaudio_desc, aienglishlesson{{/str}}</p>
       <div class="aiel-text">{{{audioscripthtml}}}</div>

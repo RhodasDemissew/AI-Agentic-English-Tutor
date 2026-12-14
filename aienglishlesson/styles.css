@@ -50,6 +50,9 @@
 @media(max-width:700px){.aiel-layout{grid-template-columns:1fr;gap:1rem;margin:1rem 0;}.aiel-nav ol{columns:1;}.aiel-content{font-size:1.05rem;}.aiel-card,.aiel-example,.aiel-practice{padding:1rem;}.aiel-pagination{flex-wrap:wrap;}.aiel-grades{grid-template-columns:1fr;}.aiel-young-visual{min-height:105px;}.aiel-content--young .aiel-cards{grid-template-columns:1fr;}}
 .aiel-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.75rem 0 1rem;}
 .aiel-toolbar .singlebutton,.aiel-toolbar form{display:inline-block;margin:0;}
+.aiel-subject-generation{display:flex!important;align-items:center;flex-wrap:wrap;gap:.5rem;}
+.aiel-subject-generation label{margin:0;font-weight:600;}
+.aiel-subject-generation input{min-width:220px;max-width:100%;padding:.375rem .75rem;border:1px solid #8f9eaa;border-radius:.375rem;}
 .aiel-toolbar--draft{padding:.75rem 1rem;border:1px solid #e6cf8f;border-radius:.6rem;background:#fff9e8;}
 .aiel-draft-label{font-weight:700;margin-right:.5rem;color:#6b5110;}
 .aiel-teacher-details{font-size:.9rem;color:#495567;margin:0 0 1rem;}
