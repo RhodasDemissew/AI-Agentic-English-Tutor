@@ -81,6 +81,28 @@ class lesson {
     /** The first rule the quiz breaks, as a reason code, or null when it is valid. */
     public static function quiz_problem($quiz): ?string {
         if (!is_array($quiz) || !array_is_list($quiz) || count($quiz) !== 10) { return 'quizcount'; }
+        return self::quiz_questions_problem($quiz);
+    }
+
+    public static function quiz_problem_v2($quiz): ?string {
+        if (!is_array($quiz) || !array_is_list($quiz) || count($quiz) < 1 || count($quiz) > 10) { return 'quizcount'; }
+        return self::quiz_questions_problem($quiz);
+    }
+
+    /** Publication rule for new lessons; short published versions still validate as before. */
+    public static function quiz_ready_v2($quiz): ?string {
+        $problem = self::quiz_problem($quiz);
+        if ($problem !== null) { return $problem; }
+        $seen = [];
+        foreach ($quiz as $question) {
+            $key = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $question['question'])));
+            if (isset($seen[$key])) { return 'quizduplicate'; }
+            $seen[$key] = true;
+        }
+        return null;
+    }
+
+    private static function quiz_questions_problem(array $quiz): ?string {
         foreach ($quiz as $question) {
             if (!is_array($question) || array_diff(array_keys($question), ['question', 'choices', 'correct', 'explanation']) ||
                     !is_int($question['correct'] ?? null) || $question['correct'] < 0 || $question['correct'] > 3 ||
@@ -138,16 +160,21 @@ class lesson {
      */
     public static function repair_quiz($quiz): array {
         $out = [];
+        $seen = [];
         foreach (is_array($quiz) ? $quiz : [] as $question) {
             if (!is_array($question) || !is_array($question['choices'] ?? null) || !is_int($question['correct'] ?? null)) { continue; }
-            $text = is_string($question['question'] ?? null) ? self::fit(trim($question['question']), 1000) : '';
+            $text = is_string($question['question'] ?? null) ? self::fit(math::plain($question['question']), 1000) : '';
             $choices = array_values(array_map(static function($choice) {
-                return is_string($choice) ? self::fit(trim($choice), 500) : '';
+                return is_string($choice) ? self::fit(math::plain($choice), 500) : '';
             }, $question['choices']));
             $correct = $question['correct'];
             if ($text === '' || count($choices) !== 4 || $correct < 0 || $correct > 3 || in_array('', $choices, true) ||
                     count(array_unique(array_map('mb_strtolower', $choices))) !== 4) { continue; }
-            $explanation = is_string($question['explanation'] ?? null) ? self::fit(trim($question['explanation']), 1500) : '';
+            $key = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text)));
+            if (isset($seen[$key])) { continue; }
+            $seen[$key] = true;
+            $explanation = is_string($question['explanation'] ?? null) ?
+                self::fit(math::plain($question['explanation']), 1500) : '';
             if ($explanation === '') { $explanation = $choices[$correct]; }
             $out[] = ['question' => $text, 'choices' => $choices, 'correct' => $correct, 'explanation' => $explanation];
             if (count($out) === 10) { break; }
@@ -194,11 +221,12 @@ class lesson {
                 !self::text_ok($data['title'] ?? null, 255) || trim($data['title']) === '' ||
                 !self::text_ok($data['subject'] ?? null, 100) || trim($data['subject']) === '' ||
                 ($data['readable'] ?? null) !== true || !is_array($data['strands'] ?? null) ||
-                !array_is_list($data['strands']) || count($data['strands']) < 3 || count($data['strands']) > 6 ||
+                !array_is_list($data['strands']) || count($data['strands']) < 1 || count($data['strands']) > 6 ||
                 !is_array($data['sections'] ?? null) || !array_is_list($data['sections']) ||
-                count($data['sections']) < count($data['strands']) + 2 || count($data['sections']) > 20 ||
+                count($data['sections']) < count($data['strands']) + 1 || count($data['sections']) > 20 ||
                 !is_bool($data['formula_warning'] ?? null)) { $fail('lessonshape'); }
         $ids = [];
+        $hastheory = false;
         foreach ($data['strands'] as $i => $strand) {
             if (!is_array($strand) || array_diff(array_keys($strand), ['id', 'name', 'rubric', 'practical']) ||
                     ($strand['id'] ?? null) !== subjects::strand_id($i) ||
@@ -231,9 +259,11 @@ class lesson {
                         trim($section['answer']) === '') { $fail('lessontask'); }
                 $ids[$section['strand']]++;
             } else if (($section['strand'] ?? '') !== '') { $fail('lessonshape'); }
+            else if (!in_array($section['kind'], ['objectives', 'recap'], true)) { $hastheory = true; }
         }
+        if (!$hastheory) { $fail('lessonteaching'); }
         if (count(array_filter($ids, static function($count) { return $count !== 1; })) > 0) { $fail('lessonshape'); }
-        if (isset($data['quiz']) && self::quiz_problem($data['quiz']) !== null) { $fail('quizcount'); }
+        if (isset($data['quiz']) && self::quiz_problem_v2($data['quiz']) !== null) { $fail('quizcount'); }
         if (isset($data['activities']) && self::clean_activities($data['activities']) === null) { $fail('lessongames'); }
         return $data;
     }
