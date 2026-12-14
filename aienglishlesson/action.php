@@ -30,7 +30,18 @@ if ($action === 'correctsubject') {
     }
 } else if ($action === 'generate' || $action === 'resume') {
     require_capability('mod/aienglishlesson:manage', $context);
-    $jobid = \mod_aienglishlesson\local\jobs::queue((int)$cm->instance);
+    if ($action === 'generate') {
+        $subject = trim(optional_param('subject', '', PARAM_TEXT));
+        if (core_text::strlen($subject) > 100) { throw new moodle_exception('invalidrequest'); }
+        $subject = \mod_aienglishlesson\local\subjects::canonical($subject);
+        $activity = $DB->get_record('aienglishlesson', ['id' => $cm->instance], '*', MUST_EXIST);
+        if ($subject !== (string)$activity->subjectoverride) {
+            $activity->subjectoverride = $subject;
+            $activity->timemodified = max(time(), $activity->timemodified + 1);
+            $DB->update_record('aienglishlesson', $activity);
+        }
+    }
+    $jobid = \mod_aienglishlesson\local\jobs::queue((int)$cm->instance, $action === 'resume');
     if (\mod_aienglishlesson\local\jobs::direct()) {
         redirect(new moodle_url('/mod/aienglishlesson/preparegeneration.php', ['id' => $id, 'job' => $jobid]));
     }
@@ -60,6 +71,10 @@ if ($action === 'correctsubject') {
         $v = $DB->get_record('aiel_versions', ['id' => $versionid, 'lessonid' => $cm->instance, 'status' => 'draft'], '*', MUST_EXIST);
         if ($v->timemodified != required_param('modified', PARAM_INT)) { throw new moodle_exception('editconflict', 'aienglishlesson'); }
         $publishcontent = \mod_aienglishlesson\local\lesson::validate($v->content);
+        if (\mod_aienglishlesson\local\lesson::is_v2($publishcontent) &&
+                \mod_aienglishlesson\local\lesson::quiz_ready_v2($publishcontent['quiz'] ?? null) !== null) {
+            throw new moodle_exception('quizrequired', 'aienglishlesson');
+        }
         if (\mod_aienglishlesson\local\lesson::is_v2($publishcontent) && $publishcontent['formula_warning'] &&
                 !optional_param('formulaack', 0, PARAM_BOOL)) { throw new moodle_exception('invalidrequest'); }
         if (!\mod_aienglishlesson\local\audio::ready($v, $context)) { throw new moodle_exception('notready', 'aienglishlesson'); }
