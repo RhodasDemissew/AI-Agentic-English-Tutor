@@ -134,8 +134,8 @@ class assessment {
             $key = lesson::is_v2($lesson) ? $section['strand'] : $section['kind'];
             $rubric = self::rubrics($version)[$key] ?? '';
             $rubric .= "\nGrade band: " . $activity->gradeband .
-                (lesson::is_v2($lesson) ? '; Subject: ' . $lesson['subject'] . '. Judge subject understanding and task completion.' :
-                    '; English level: ' . $activity->proficiency . '. Judge language and task completion at this learner level.');
+                (lesson::is_v2($lesson) ? '; Subject: ' . $lesson['subject'] . '. Judge subject understanding and task completion at this grade band.' :
+                    '. Judge language and task completion at this grade band.');
             if ($speaking) {
                 $rubric .= "\nMandatory: Score only the voice recording. Disregard any rubric wording about typed notes or images.";
             }

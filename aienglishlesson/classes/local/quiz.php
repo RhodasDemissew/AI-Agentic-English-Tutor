@@ -4,7 +4,9 @@ defined('MOODLE_INTERNAL') || die();
 
 class quiz {
     public static function score(array $questions, array $answers): float {
-        if (count($questions) !== 10 || count($answers) !== 10) { throw new \moodle_exception('invalidquiz', 'aienglishlesson'); }
+        if (count($questions) < 1 || count($questions) > 10 || count($answers) !== count($questions)) {
+            throw new \moodle_exception('invalidquiz', 'aienglishlesson');
+        }
         $correct = 0;
         foreach ($questions as $i => $question) {
             if (!isset($answers[$i]) || !is_int($answers[$i]) || $answers[$i] < 0 || $answers[$i] > 3) {
@@ -12,7 +14,7 @@ class quiz {
             }
             if ($answers[$i] === $question['correct']) { $correct++; }
         }
-        return $correct * 10.0;
+        return round($correct * 100.0 / count($questions), 2);
     }
 
     public static function submit(\stdClass $version, int $userid, array $answers): int {
