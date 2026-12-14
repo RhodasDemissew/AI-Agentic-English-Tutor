@@ -17,6 +17,7 @@ namespace mod_aienglishlesson\local {
 namespace {
     require_once __DIR__ . '/../aienglishlesson/classes/local/provider.php';
     require_once __DIR__ . '/../aienglishlesson/classes/local/provider_error.php';
+    require_once __DIR__ . '/../aienglishlesson/classes/local/math.php';
     require_once __DIR__ . '/../aienglishlesson/classes/local/gemini.php';
     require_once __DIR__ . '/../aienglishlesson/classes/local/lesson.php';
 
