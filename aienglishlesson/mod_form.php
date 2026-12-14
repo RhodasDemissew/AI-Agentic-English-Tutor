@@ -3,7 +3,13 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/course/moodleform_mod.php');
 class mod_aienglishlesson_mod_form extends moodleform_mod {
     public function definition() {
+        global $PAGE;
         $mform = $this->_form;
+        $name = get_string('modulename', 'aienglishlesson');
+        $PAGE->requires->js_call_amd('mod_aienglishlesson/modedit', 'init', [[
+            'generatedheading' => get_string('addinganew', 'moodle', $name),
+            'name' => $name,
+        ]]);
         $mform->addElement('header', 'general', get_string('general', 'form'));
         $mform->addElement('text', 'name', get_string('name'), ['size' => 64, 'maxlength' => 255]);
         $mform->setType('name', PARAM_TEXT);
@@ -14,8 +20,15 @@ class mod_aienglishlesson_mod_form extends moodleform_mod {
         $bands = ['adult' => 'Adult', 'KG' => 'KG'];
         for ($i = 1; $i <= 12; $i++) { $bands['G' . $i] = 'Grade ' . $i; }
         $mform->addElement('select', 'gradeband', get_string('gradeband', 'aienglishlesson'), $bands);
-        $mform->addElement('select', 'proficiency', get_string('proficiency', 'aienglishlesson'),
-            ['unspecified' => get_string('unspecified', 'aienglishlesson'), 'Pre-A1' => 'Pre-A1', 'A1' => 'A1', 'A2' => 'A2', 'B1' => 'B1', 'B2' => 'B2', 'C1' => 'C1', 'C2' => 'C2']);
+        $mform->addElement('text', 'subjectoverride', get_string('subjectchoice', 'aienglishlesson'),
+            ['size' => 40, 'maxlength' => 100, 'list' => 'aiel-subject-options']);
+        $mform->setType('subjectoverride', PARAM_TEXT);
+        $mform->addHelpButton('subjectoverride', 'subjectchoice', 'aienglishlesson');
+        $options = '';
+        foreach (array_keys(\mod_aienglishlesson\local\subjects::PRESETS) as $subject) {
+            $options .= html_writer::empty_tag('option', ['value' => $subject]);
+        }
+        $mform->addElement('html', html_writer::tag('datalist', $options, ['id' => 'aiel-subject-options']));
         foreach (['topic', 'pagerange', 'duration'] as $field) {
             $mform->addElement('text', $field, get_string($field, 'aienglishlesson'));
             $mform->setType($field, $field === 'duration' ? PARAM_INT : PARAM_TEXT);
@@ -49,6 +62,9 @@ class mod_aienglishlesson_mod_form extends moodleform_mod {
             }
         }
         if (strlen($data['instructions']) > 4000) { $errors['instructions'] = get_string('toolong', 'aienglishlesson'); }
+        if (core_text::strlen(trim($data['subjectoverride'] ?? '')) > 100) {
+            $errors['subjectoverride'] = get_string('maximumchars', '', 100);
+        }
         return $errors;
     }
 }

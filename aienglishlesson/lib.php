@@ -12,6 +12,7 @@ function aienglishlesson_supports($feature) {
 }
 function aienglishlesson_add_instance($data, $mform = null) {
     global $DB;
+    $data->subjectoverride = \mod_aienglishlesson\local\subjects::canonical((string)($data->subjectoverride ?? ''));
     $data->timecreated = $data->timemodified = time();
     $data->id = $DB->insert_record('aienglishlesson', $data);
     aienglishlesson_grade_item_update($data);
@@ -21,6 +22,7 @@ function aienglishlesson_add_instance($data, $mform = null) {
 function aienglishlesson_update_instance($data, $mform = null) {
     global $DB;
     $data->id = $data->instance;
+    $data->subjectoverride = \mod_aienglishlesson\local\subjects::canonical((string)($data->subjectoverride ?? ''));
     $data->timemodified = time();
     $DB->update_record('aienglishlesson', $data);
     aienglishlesson_grade_item_update($data);
