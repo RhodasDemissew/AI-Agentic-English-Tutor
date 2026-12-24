@@ -1,6 +1,6 @@
 # Systems-First AI 0.8.6
 
-Moodle 4.4 activity with subject-aware lesson generation, teacher review, assessed strands, a ten-question quiz, audio when needed and one final gradebook item.
+Moodle 4.4 activity with subject-aware lesson generation, teacher review, assessed strands, a ten-question quiz, practice games, audio when needed and one final gradebook item.
 
 Install this ZIP over the existing plugin without uninstalling it, then complete Moodle's plugin upgrade. Existing published lessons retain their content and grading. New lessons adapt their sections and rubrics to the subject, and keep valid sections when the AI omits others.
 
@@ -14,9 +14,26 @@ Install this ZIP over the existing plugin without uninstalling it, then complete
 
 ## Grading
 
-Skills is the average of the latest scored Reading, Writing, Listening and Speaking answers. The final grade is 50% Skills and 50% Quiz. It reaches Moodle's single gradebook item when all five results are available. Teachers can review and change skill scores. A grade from an earlier version remains visible until the new version has all required scores. Export grades through Moodle's gradebook.
+Each activity has one Moodle gradebook item, scored from 0 to 100. The final grade combines up to three parts:
 
-Answer evaluation is disabled by default in administrator settings. When enabled, learner responses and media are sent to the configured Gemini provider for feedback; credentials remain server-side. Provider eligibility and quota requirements still apply.
+- **Skills:** the plain average of the learner's latest score in every assessed strand. English uses Reading, Listening, Speaking and Writing; other subjects use their own strands.
+- **Quiz:** the percentage of questions answered correctly in the latest completed attempt.
+- **Practice games:** the percentage of games answered fully correctly in the latest completed attempt.
+
+| Lesson contains | Skills | Quiz | Games |
+| --- | --- | --- | --- |
+| Quiz and games | 40% | 30% | 30% |
+| Quiz only | 50% | 50% | - |
+| Games only | about 57% | - | about 43% |
+| Neither | 100% | - | - |
+
+For example, a Skills average of 80, a quiz score of 70 and a games score of 80 give 0.4 x 80 + 0.3 x 70 + 0.3 x 80 = 77.
+
+The grade is sent to the gradebook automatically once every part the lesson contains has a score. Until then nothing new is sent, and a grade from an earlier attempt or lesson version remains. The latest attempt counts, not the best one, so a retake can lower the grade. A locked gradebook grade is not overwritten.
+
+AI evaluation scores only the Skills answers; the quiz and games are marked by the plugin without AI. Teachers can review and change skill scores, and a teacher's score replaces the AI score for that attempt. AI scores count without approval, except in practical strands such as lab or performance work, which need a teacher's score. When AI evaluation is off, teachers score every Skills answer. Export grades through Moodle's gradebook.
+
+Answer evaluation is disabled by default in administrator settings. It works only when Gemini is also the selected lesson provider. When enabled, learner responses and media are sent to the configured Gemini provider for feedback; credentials remain server-side. Provider eligibility and quota requirements still apply.
 
 Source files, answer keys and draft content are teacher-only. Student quiz pages do not reveal correct choices until after a completed attempt. Backup, restore and privacy export include quiz attempts and grade components.
 

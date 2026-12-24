@@ -1,4 +1,14 @@
-# Current 0.3.0 architecture additions
+# Grading (0.8.6)
+
+This section describes current grading. The generation and audio details further down were written for earlier releases.
+
+1. `responses::save()` stores each answer as a new attempt. If AI evaluation is enabled, `action.php` then calls `assessment::evaluate()`, which sends the answer or permitted media and the rubric to Gemini and saves a 0-100 score with feedback.
+2. A teacher can set or change the score in `responses.php`, through `assessment::approve()`. The teacher's score replaces the AI score for that attempt. Practical strands count only after a teacher scores them.
+3. `quiz::submit()` and `practice::submit()` score the quiz and practice games in PHP, without AI requests.
+4. After each of these, the plugin recalculates the final grade from the latest attempts. `assessment::final_grade()` weights Skills 40%, quiz 30% and games 30%. Without games it uses 50% Skills and 50% quiz; without a quiz, about 57% Skills and 43% games; with neither, Skills alone.
+5. If any required score is missing, no grade is sent. Otherwise the result is saved in `aiel_grades` and `aienglishlesson_grade_item_update()` in `lib.php` passes it to Moodle's `grade_update()` as one item from 0 to 100. Locked gradebook grades are not overwritten.
+
+# Architecture additions in 0.3.0
 
 - `jobs::direct()` chooses direct versus background processing. In direct mode `action.php` queues only a database job record and immediately executes it, with the Moodle session lock released. Background mode retains ad-hoc task dispatch.
 - `pdf::inspect()` returns a nullable page count: absent Poppler permits basic-check processing unless strict mode is enabled.
@@ -11,7 +21,7 @@
 
 # How AI English Lessons works
 
-The plugin runs inside Moodle. There is no separate application server and no AI conversation running for students. Teachers prepare and publish content; students read and submit work against the saved version.
+The plugin runs inside Moodle. There is no separate application server and no AI conversation running for students. Teachers prepare and publish content; students read and submit work against the saved version. Submitted answers can be scored by AI when an administrator enables it.
 
 ## The technologies and what each does
 
@@ -21,7 +31,7 @@ The plugin runs inside Moodle. There is no separate application server and no AI
 | Moodle 4.4 APIs | Login, roles, forms, database access, files, background jobs, locks, backup, privacy and completion |
 | MariaDB | Local storage for activity settings, lesson versions, job states, responses and progress; plugin code uses Moodle's database API |
 | JSON | Structured lesson document exchanged with the AI and stored in a version record |
-| Gemini REST API | Teacher-triggered PDF-to-lesson generation when enabled; no SDK required |
+| Gemini REST API | Teacher-triggered PDF-to-lesson generation and optional scoring of learner answers when enabled; no SDK required |
 | Moodle curl wrapper | HTTPS requests from the server to the AI provider |
 | Poppler `pdfinfo` | Checks the uploaded PDF's structure, encryption and page count; it does not generate the lesson |
 | eSpeak NG | Turns approved draft scripts into local WAV files without an external speech API |
@@ -57,9 +67,15 @@ flowchart TD
     Student -->|Text or recording submission| Responses[responses service]
     Responses --> DB
     Responses --> Files
+    Responses -->|Answer, if AI evaluation is enabled| Assessment[assessment service]
+    Assessment -->|Answer and rubric over HTTPS| Gemini
+    Teacher -->|Review and change scores| Assessment
+    Student -->|Quiz and practice games| Scored[quiz and practice services]
+    Scored --> Assessment
+    Assessment -->|Final grade| Gradebook[Moodle gradebook]
 ```
 
-PHP classes communicate using ordinary method calls. Background work communicates through Moodle task records containing IDs. Audio processing communicates with a local executable. Only the Gemini adapter communicates with an external AI service, and only for administrator connection testing or teacher generation.
+PHP classes communicate using ordinary method calls. Background work communicates through Moodle task records containing IDs. Audio processing communicates with a local executable. Only the provider adapters communicate with external AI services: Gemini or OpenRouter for connection testing and lesson generation, and Gemini for cloud speech and, when enabled, scoring of learner answers.
 
 ## What a class means here
 
@@ -83,6 +99,9 @@ Paths below are relative to `aienglishlesson/`. Most namespaces begin with `mod_
 | `local\audio` | `classes/local/audio.php` | Queues synthesis, runs eSpeak NG, stores WAV files and checks publication readiness |
 | `task\render_audio` | `classes/task/render_audio.php` | Moodle ad-hoc entry point for a version's audio |
 | `local\responses` | `classes/local/responses.php` | Validates and saves learner text/audio, replaces recordings and deletes response files |
+| `local\assessment` | `classes/local/assessment.php` | Runs AI evaluation, records teacher scores, calculates the final grade and sends it to the gradebook |
+| `local\quiz` | `classes/local/quiz.php` | Scores and saves quiz attempts |
+| `local\practice` | `classes/local/practice.php` | Checks, scores and saves practice game attempts |
 | `form\edit` | `classes/form/edit.php` | Teacher's Moodle draft-edit form |
 | `admin_setting_apikey` | `classes/admin_setting_apikey.php` | Write-only key setting; blank preserves the key, `-` clears it |
 | `privacy\provider` | `classes/privacy/provider.php` | Declares data, locates users/contexts, exports work and deletes approved learner data |
@@ -99,10 +118,11 @@ The two `provider` classes are different: `local\provider` is the AI interface, 
 - `view.php`: reads the chosen version, checks access and prepares data for the lesson template.
 - `action.php`: handles POST actions such as generate, build audio, publish, submit response and mark progress. Checks login, permissions and Moodle session tokens.
 - `edit.php`: loads the draft editor, validates edits and invalidates old audio after changes.
-- `responses.php`: teacher-only submission report with text and recording playback.
+- `responses.php`: teacher-only submission report with text, recording playback and score review.
+- `quiz.php` and `practice.php`: student quiz and practice game pages.
 - `testconnection.php`: administrator-only provider metadata check.
 - `index.php`: lists course activities.
-- `lib.php`: Moodle callbacks for activity lifecycle, supported features and protected file delivery.
+- `lib.php`: Moodle callbacks for activity lifecycle, supported features, gradebook updates and protected file delivery.
 - `settings.php`: administrator settings; `db/access.php`: capability definitions.
 - `db/install.xml`: fresh-install table definitions; `db/upgrade.php`: upgrades earlier plugin data.
 - `version.php`: component, release and required Moodle version.
@@ -118,7 +138,10 @@ The two `provider` classes are different: `local\provider` is the AI interface, 
 | `aiel_versions` | Draft/published JSON documents and audio status |
 | `aiel_jobs` | Generation status, attempts and safe diagnostics |
 | `aiel_progress` | Completed sections per learner and version |
-| `aiel_responses` | Written response per learner, version and section |
+| `aiel_responses` | Answer attempts per learner, version and section, with AI and teacher scores and feedback |
+| `aiel_quizattempts` | Completed quiz attempts and scores |
+| `aiel_practiceattempts` | Completed practice game attempts and scores |
+| `aiel_grades` | Latest final grade per learner and activity, with its Skills, quiz and games parts |
 | `aiel_usage` | Request timestamps for the rolling provider limit |
 
 Actual table names have the site's Moodle prefix, such as `mdl_`. API settings live in Moodle's configuration storage rather than these lesson tables.
@@ -144,13 +167,14 @@ Temporary provider failures can retry up to three attempts. Failures save safe l
 2. Teacher answer fields are removed. Prepared feedback is withheld until that learner submits a response for that section.
 3. Mustache renders escaped plain text. Help buttons reveal content already saved with the lesson.
 4. Listening streams an existing WAV through Moodle's protected file route.
-5. Speaking capture happens in the browser; stopping shows a local preview. Submitting sends the recording to Moodle, not to Gemini.
-6. `responses::save()` validates the request and audio type/size, then stores the answer and file. The student sees saved model guidance; the system does not claim to assess the student's answer.
-7. The teacher reviews submissions through `responses.php`. Another learner cannot access that recording.
+5. Speaking capture happens in the browser; stopping shows a local preview. Submitting sends the recording to Moodle. If AI evaluation is enabled, Moodle then sends it to Gemini for scoring.
+6. `responses::save()` validates the request and audio type/size, then stores the answer and file. If AI evaluation is enabled, the student then sees a score and feedback for that answer.
+7. The teacher reviews submissions and can change scores through `responses.php`. Another learner cannot access that recording.
+8. The student completes the quiz and any practice games. Once every required score exists, the final grade goes to the Moodle gradebook.
 
 ## Boundaries of this release
 
-This is an installable testing release. There is no student AI chat, personalised automatic marking, pronunciation scoring, gradebook scoring, or external speech service. The voice is basic local synthesis. UI language is English. Teacher review is essential.
+This is an installable testing release. There is no student AI chat. Automatic marking is optional and off by default, and has no separate pronunciation score; clear pronunciation is only one part of the default Speaking rubric. UI language is English. Teacher review is essential.
 
 The provider integration exists but has not been exercised with a real key. See `PROVIDER.md` before enabling the current Gemini adapter for a school-facing application. No real API generation or provider eligibility is implied by the fictional automated fixtures or sample backup.
 

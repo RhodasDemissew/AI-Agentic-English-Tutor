@@ -1,4 +1,6 @@
-# Current release: 0.3.0
+> **Grading update (0.8.6):** The records below describe 0.3.0 and 0.2.0, before grading was added. The plugin now has optional AI scoring of learner answers, teacher score review, a scored quiz, scored practice games and one Moodle gradebook item. See the Grading section of [the plugin README](../aienglishlesson/README.md). The full flow still needs verification on a live Moodle site with a real provider key.
+
+# Release 0.3.0
 
 Verified: Moodle upgrade to 2026110501; portable PDF fallback and strict-mode rejection; direct fixture generation with no cron task; cloud request/response contract with mocked WAV data; safe failure diagnostics and partial-cache resume; HTTP teacher upload/replacement and invalid upload rejection; student/CSRF/GET denial; real local synthesis through the direct HTTP worker with cron stopped; native key input save/preserve/replace/clear and masked config logs. Existing smoke, student playback/submission, backup/restore and privacy suites passed again. No live cloud speech or PDF generation was called in development. Hosted-site model metadata access was reported by the user; that is not a generation test. Browser microphone/visual acceptance remains manual.
 
@@ -39,7 +41,7 @@ Moodle core emitted messages about inapplicable course settings while restoring 
 
 ## Scope and limits
 
-All four skills use saved content. Teacher-only generation, editable drafts, publication, cached local speech, recording/upload, responses, prepared feedback, progress, backup and privacy are implemented. There is no student AI chat, pronunciation scoring, personalised automatic assessment or gradebook grading. Model feedback appears after submission but does not evaluate that individual response.
+All four skills use saved content. Teacher-only generation, editable drafts, publication, cached local speech, recording/upload, responses, prepared feedback, progress, backup and privacy are implemented. There is no student AI chat. In 0.2.0 there was also no automatic assessment or gradebook grading, and model feedback did not evaluate the individual response; later releases added both, as described in the grading update at the top of this page.
 
 A selected page range only scopes the prompt: the whole source PDF is transmitted. Jobs read settings/files when they run. Text is plain and escaped; English UI only. The voice uses local eSpeak NG. Viewing completion and the section checklist are separate. History persists until activity deletion; no scheduled retention feature is implemented. Teacher review remains necessary.
 
