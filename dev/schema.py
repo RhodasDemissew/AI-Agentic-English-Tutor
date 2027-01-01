@@ -1,6 +1,6 @@
 ﻿from pathlib import Path
 import xml.etree.ElementTree as E
-root=E.Element('XMLDB',PATH='mod/aienglishlesson/db',VERSION='20261104',COMMENT='AI English Lessons tables')
+root=E.Element('XMLDB',PATH='mod/aienglishlesson/db',VERSION='20261104',COMMENT='Systems-First AI tables')
 tables=E.SubElement(root,'TABLES')
 def table(name, fields, indexes=[]):
  t=E.SubElement(tables,'TABLE',NAME=name,COMMENT=name); fs=E.SubElement(t,'FIELDS')

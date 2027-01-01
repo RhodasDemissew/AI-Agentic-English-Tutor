@@ -3,6 +3,30 @@ namespace mod_aienglishlesson\local;
 defined('MOODLE_INTERNAL') || die();
 
 class quiz {
+    /** Highest attempt limit a teacher can choose; 0 means unlimited. */
+    public const MAX_LIMIT = 3;
+
+    /** Attempts remaining, or null when unlimited. */
+    public static function attempts_left(int $limit, int $used): ?int {
+        return $limit > 0 ? max(0, $limit - $used) : null;
+    }
+
+    /** Whether a learner who has used this many attempts may see the correct answers. */
+    public static function answers_visible(int $limit, bool $revealfinal, int $used): bool {
+        return $used > 0 && (!$revealfinal || $limit < 1 || $used >= $limit);
+    }
+
+    /** One learner's position against the lesson's quiz settings. */
+    public static function status(\stdClass $version, int $userid): \stdClass {
+        global $DB;
+        $settings = $DB->get_record('aienglishlesson', ['id' => $version->lessonid], 'id, quizmaxattempts, quizrevealfinal', MUST_EXIST);
+        $latest = self::latest((int)$version->id, $userid);
+        $limit = (int)$settings->quizmaxattempts;
+        $used = $latest ? (int)$latest->attemptno : 0;
+        return (object)['limit' => $limit, 'used' => $used, 'left' => self::attempts_left($limit, $used),
+            'answersvisible' => self::answers_visible($limit, (bool)$settings->quizrevealfinal, $used)];
+    }
+
     public static function score(array $questions, array $answers): float {
         if (count($questions) < 1 || count($questions) > 10 || count($answers) !== count($questions)) {
             throw new \moodle_exception('invalidquiz', 'aienglishlesson');
@@ -27,11 +51,13 @@ class quiz {
             'quiz' . $version->id . '-' . $userid, 10);
         if (!$lock) { throw new \moodle_exception('busy', 'aienglishlesson'); }
         try {
-            $latest = self::latest($version->id, $userid);
+            // Checked inside the lock so two open tabs cannot both use the last attempt.
+            $status = self::status($version, $userid);
+            if ($status->left === 0) { throw new \moodle_exception('quizattemptsused', 'aienglishlesson'); }
             $tx = $DB->start_delegated_transaction();
             $id = $DB->insert_record('aiel_quizattempts', (object)[
                 'lessonid' => $version->lessonid, 'versionid' => $version->id, 'userid' => $userid,
-                'attemptno' => $latest ? $latest->attemptno + 1 : 1,
+                'attemptno' => $status->used + 1,
                 'answers' => json_encode($answers), 'score' => $score, 'timecreated' => time(),
             ]);
             try { assessment::update_grade($version, $userid); }

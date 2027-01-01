@@ -49,6 +49,14 @@ check(assessment::final_grade(80.0, null, false) === 80.0, 'legacy grade');
 check(assessment::is_nonattempt('idk', false) && assessment::is_nonattempt("I don't know.", false), 'non-attempt detection');
 check(!assessment::is_nonattempt('idk', true) && !assessment::is_nonattempt('I think the answer is unclear.', false),
     'media and substantive responses are assessed normally');
+check(quiz::attempts_left(0, 25) === null, 'unlimited quiz attempts');
+check(quiz::attempts_left(2, 0) === 2 && quiz::attempts_left(2, 1) === 1 && quiz::attempts_left(2, 2) === 0,
+    'limited quiz attempts');
+check(quiz::attempts_left(1, 3) === 0, 'limit lowered below attempts already used');
+check(quiz::answers_visible(2, false, 1), 'answers after every attempt');
+check(!quiz::answers_visible(2, true, 1) && quiz::answers_visible(2, true, 2), 'answers after last attempt only');
+check(quiz::answers_visible(0, true, 1), 'unlimited attempts have no last attempt');
+check(!quiz::answers_visible(2, false, 0), 'no answers before the first attempt');
 unset($data['quiz']);
 check(!isset(lesson::validate(json_encode($data))['quiz']), 'legacy lesson');
 $data['quiz'] = $questions;

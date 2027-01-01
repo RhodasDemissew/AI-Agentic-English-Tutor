@@ -1,26 +1,59 @@
-# Systems-First AI 0.8.6
+# Systems-First AI 0.9.0
 
-Moodle 4.4 activity with subject-aware lesson generation, teacher review, assessed strands, a ten-question quiz, audio when needed and one final gradebook item.
+Moodle 4.4 activity with subject-aware lesson generation, teacher review, assessed strands, a ten-question quiz, practice games, audio when needed and one final gradebook item.
 
 Install this ZIP over the existing plugin without uninstalling it, then complete Moodle's plugin upgrade. Existing published lessons retain their content and grading. New lessons adapt their sections and rubrics to the subject, and keep valid sections when the AI omits others.
 
 ## Teacher flow
 
 1. Create or edit an activity. Add one to five source files: PDF, DOCX, PPTX, ODT, TXT, MD, CSV, HTML/HTM, PNG, JPEG or WebP. A page range applies only to one PDF.
-2. Set the grade or age band. The new activity duration defaults to 60 minutes.
+2. Set the grade or age band. The new activity duration defaults to 60 minutes. Under **Quiz**, choose how many quiz attempts each learner gets and when correct answers appear.
 3. Generate the lesson. Direct mode runs staged browser requests; keep the preparation page open while the lesson and ten-question quiz are prepared. Background mode requires Moodle cron.
 4. Review the draft, its ten distinct quiz questions and the generated audio. Generated speech starts automatically when configured. Failed audio sections can be retried or replaced with uploaded MP3/WAV.
-5. Publish the approved draft. Learners can submit responses and retake the same ten-question quiz. The latest completed quiz attempt counts.
+5. Publish the approved draft. Learners can submit responses and take the same ten-question quiz as many times as the activity allows. The latest completed quiz attempt counts.
+
+## Quiz settings
+
+| Setting | Choices | Default |
+| --- | --- | --- |
+| Quiz attempts allowed | Unlimited, 1, 2 or 3 | Unlimited |
+| Show correct answers | After every attempt, or after the last attempt | After every attempt |
+
+- The limit applies to each learner and each published lesson version. Publishing a newly generated version starts a new count. Republishing an earlier version, even after editing its questions, keeps the attempts already made on it.
+- With "After the last attempt", learners see only their score until they have used every attempt. The choice is available only when attempts are limited, because unlimited attempts have no last one.
+- Changes apply at once. Lowering the limit below the attempts a learner has already used ends their retakes and keeps their latest score. Raising it lets learners who have already seen the correct answers try again, so set the limit before learners start.
+- Editing teachers and managers always see the correct answers. Non-editing teachers see the quiz as learners do.
 
 ## Grading
 
-Skills is the average of the latest scored Reading, Writing, Listening and Speaking answers. The final grade is 50% Skills and 50% Quiz. It reaches Moodle's single gradebook item when all five results are available. Teachers can review and change skill scores. A grade from an earlier version remains visible until the new version has all required scores. Export grades through Moodle's gradebook.
+Each activity has one Moodle gradebook item, scored from 0 to 100. The final grade combines up to three parts:
 
-Answer evaluation is disabled by default in administrator settings. When enabled, learner responses and media are sent to the configured Gemini provider for feedback; credentials remain server-side. Provider eligibility and quota requirements still apply.
+- **Skills:** the plain average of the learner's latest score in every assessed strand. English uses Reading, Listening, Speaking and Writing; other subjects use their own strands.
+- **Quiz:** the percentage of questions answered correctly in the latest completed attempt.
+- **Practice games:** the percentage of games answered fully correctly in the latest completed attempt.
 
-Source files, answer keys and draft content are teacher-only. Student quiz pages do not reveal correct choices until after a completed attempt. Backup, restore and privacy export include quiz attempts and grade components.
+| Lesson contains | Skills | Quiz | Games |
+| --- | --- | --- | --- |
+| Quiz and games | 40% | 30% | 30% |
+| Quiz only | 50% | 50% | - |
+| Games only | about 57% | - | about 43% |
+| Neither | 100% | - | - |
+
+For example, a Skills average of 80, a quiz score of 70 and a games score of 80 give 0.4 x 80 + 0.3 x 70 + 0.3 x 80 = 77.
+
+The grade is sent to the gradebook automatically once every part the lesson contains has a score. Until then nothing new is sent, and a grade from an earlier attempt or lesson version remains. The latest attempt counts, not the best one, so a retake can lower the grade. A locked gradebook grade is not overwritten.
+
+AI evaluation scores only the Skills answers; the quiz and games are marked by the plugin without AI. Teachers can review and change skill scores, and a teacher's score replaces the AI score for that attempt. AI scores count without approval, except in practical strands such as lab or performance work, which need a teacher's score. When AI evaluation is off, teachers score every Skills answer. Export grades through Moodle's gradebook.
+
+Answer evaluation is disabled by default in administrator settings. It works only when Gemini is also the selected lesson provider. When enabled, learner responses and media are sent to the configured Gemini provider for feedback; credentials remain server-side. Provider eligibility and quota requirements still apply.
+
+Source files, answer keys and draft content are teacher-only. Student quiz pages do not reveal correct choices until after a completed attempt, or after the last one if the activity is set that way. Backup, restore and privacy export include quiz attempts and grade components.
 
 This package has local lint and smoke checks. A live Moodle 4.4 site and real provider key are needed to verify the full upload, generation, audio and gradebook flow before wider use.
+
+Version 0.9.0 adds two settings to each activity: the number of quiz attempts allowed, and whether correct answers appear after every attempt or only after the last. Existing activities keep unlimited attempts and show answers after every attempt.
+
+Version 0.8.7 replaces the English-only logo and activity icon with a robot tutor that suits every subject, and shows the slogan "Drop a file. Get a complete lesson." to teachers in the lesson header. Lessons, grades and the plugin's technical name are unchanged.
 
 Version 0.6.1 raises the response allowance for the long second generation stage on Gemini 3.5 Flash and reports distinct output limit, content restriction and short audio script failures. Install the updated ZIP and retry generation if the previous attempt failed at stage two.
 

@@ -27,6 +27,7 @@ docker compose cp web:/var/moodledata/aiel-test.json .local/aiel-test.json
 python dev/student_checks.py .local/aiel-test.json
 docker compose exec -T --user www-data web php /opt/aiel-dev/post_checks.php
 docker compose exec -T --user www-data web php /opt/aiel-dev/final_checks.php
+docker compose exec -T --user www-data web php /opt/aiel-dev/quiz_settings_checks.php
 ```
 
 The editing and publishing checks need a fresh fixture:

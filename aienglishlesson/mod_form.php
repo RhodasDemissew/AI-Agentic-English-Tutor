@@ -36,6 +36,17 @@ class mod_aienglishlesson_mod_form extends moodleform_mod {
         $mform->setDefault('duration', 60);
         $mform->addElement('textarea', 'instructions', get_string('instructions', 'aienglishlesson'), ['rows' => 4, 'cols' => 70]);
         $mform->setType('instructions', PARAM_TEXT);
+        $mform->addElement('header', 'quizsettings', get_string('quiz', 'aienglishlesson'));
+        $limits = [0 => get_string('unlimited')];
+        for ($i = 1; $i <= \mod_aienglishlesson\local\quiz::MAX_LIMIT; $i++) { $limits[$i] = $i; }
+        $mform->addElement('select', 'quizmaxattempts', get_string('quizattempts', 'aienglishlesson'), $limits);
+        $mform->setDefault('quizmaxattempts', 0);
+        $mform->addHelpButton('quizmaxattempts', 'quizattempts', 'aienglishlesson');
+        $mform->addElement('select', 'quizrevealfinal', get_string('quizreveal', 'aienglishlesson'), [
+            0 => get_string('quizrevealevery', 'aienglishlesson'), 1 => get_string('quizreveallast', 'aienglishlesson')]);
+        $mform->setDefault('quizrevealfinal', 0);
+        $mform->addHelpButton('quizrevealfinal', 'quizreveal', 'aienglishlesson');
+        $mform->hideIf('quizrevealfinal', 'quizmaxattempts', 'eq', 0);
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
     }

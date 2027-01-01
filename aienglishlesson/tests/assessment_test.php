@@ -32,6 +32,17 @@ final class assessment_test extends \advanced_testcase {
         $this->expectException(\moodle_exception::class);
         \mod_aienglishlesson\local\quiz::score($questions, $answers);
     }
+    public function test_quiz_attempt_limit_and_answer_visibility(): void {
+        $quiz = \mod_aienglishlesson\local\quiz::class;
+        $this->assertNull($quiz::attempts_left(0, 25));
+        $this->assertSame(1, $quiz::attempts_left(2, 1));
+        $this->assertSame(0, $quiz::attempts_left(1, 3));
+        $this->assertFalse($quiz::answers_visible(2, false, 0));
+        $this->assertTrue($quiz::answers_visible(2, false, 1));
+        $this->assertFalse($quiz::answers_visible(2, true, 1));
+        $this->assertTrue($quiz::answers_visible(2, true, 2));
+        $this->assertTrue($quiz::answers_visible(0, true, 1));
+    }
     public function test_final_grade_and_legacy_lesson(): void {
         $this->assertNull(\mod_aienglishlesson\local\assessment::final_grade(80.0, null, true));
         $this->assertSame(70.0, \mod_aienglishlesson\local\assessment::final_grade(80.0, 60.0, true));

@@ -10,8 +10,15 @@ function aienglishlesson_supports($feature) {
         default: return null;
     }
 }
+/** Keep submitted quiz settings in range. Without a limit there is no last attempt to wait for. */
+function aienglishlesson_clean_quiz_settings($data) {
+    if (!isset($data->quizmaxattempts)) { return; }
+    $data->quizmaxattempts = min(\mod_aienglishlesson\local\quiz::MAX_LIMIT, max(0, (int)$data->quizmaxattempts));
+    $data->quizrevealfinal = $data->quizmaxattempts && !empty($data->quizrevealfinal) ? 1 : 0;
+}
 function aienglishlesson_add_instance($data, $mform = null) {
     global $DB;
+    aienglishlesson_clean_quiz_settings($data);
     $data->subjectoverride = \mod_aienglishlesson\local\subjects::canonical((string)($data->subjectoverride ?? ''));
     $data->timecreated = $data->timemodified = time();
     $data->id = $DB->insert_record('aienglishlesson', $data);
@@ -22,6 +29,7 @@ function aienglishlesson_add_instance($data, $mform = null) {
 function aienglishlesson_update_instance($data, $mform = null) {
     global $DB;
     $data->id = $data->instance;
+    aienglishlesson_clean_quiz_settings($data);
     $data->subjectoverride = \mod_aienglishlesson\local\subjects::canonical((string)($data->subjectoverride ?? ''));
     $data->timemodified = time();
     $DB->update_record('aienglishlesson', $data);

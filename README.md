@@ -1,5 +1,7 @@
 # Systems-First AI: a Moodle activity plugin
 
+![Systems-First AI. Drop a file. Get a complete lesson.](docs/brand/systems-first-ai-logo.png)
+
 Teachers upload their own material. The plugin drafts a full lesson from it, and the teacher edits and approves the lesson before any student sees it.
 
 **Moodle 4.4 · PHP · JavaScript · Ajax · Bootstrap · Mustache · Gemini API**
@@ -13,6 +15,7 @@ Teachers upload their own material. The plugin drafts a full lesson from it, and
 - Adapts sections and assessment to the subject, such as English, mathematics or science
 - Keeps every draft private until the teacher publishes it
 - Lets teachers confirm or change any score the AI suggests
+- Lets teachers limit quiz attempts and choose when correct answers appear
 
 **For learners**
 - Reading, listening, speaking and writing tasks, with text, image or recorded audio answers
@@ -50,7 +53,7 @@ See [how the system works](docs/ARCHITECTURE.md) for the classes, database and w
 
 ## Install
 
-1. Download [`mod_aienglishlesson-0.8.6.zip`](dist/mod_aienglishlesson-0.8.6.zip).
+1. Download [`mod_aienglishlesson-0.9.0.zip`](dist/mod_aienglishlesson-0.9.0.zip).
 2. In Moodle 4.4, go to **Site administration > Plugins > Install plugins** and upload the ZIP.
 3. AI is off by default. To turn it on, add a provider and API key in the plugin settings.
 
