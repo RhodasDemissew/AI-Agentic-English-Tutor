@@ -1,68 +1,75 @@
-# Systems-First AI - Moodle activity
+# Systems-First AI: a Moodle activity plugin
 
 ![Systems-First AI. Drop a file. Get a complete lesson.](docs/brand/systems-first-ai-logo.png)
 
-Native `mod_aienglishlesson` for Moodle 4.4. Teachers upload source material, generate and review a subject-aware draft, then publish stored content. New lessons detect a subject, use its assessment strands and adapt teaching sections to the material. Existing English lessons remain valid. Students use saved content and submit text, images or audio as appropriate.
+Teachers upload their own material. The plugin drafts a full lesson from it, and the teacher edits and approves the lesson before any student sees it.
 
-## Start here
+**Moodle 4.4 · PHP · JavaScript · Ajax · Bootstrap · Mustache · Gemini API**
 
-**New in 0.3.0:** [Hosted-site upgrade guide](docs/UPGRADE-0.3.0.md). Optional Poppler, cloud or uploaded audio, direct teacher processing without cron, and a native API-key input. Cloud access remains subject to provider eligibility and quota.
+![Draft box where a teacher edits the lesson, reviews the quiz and games, and publishes](docs/images/teacher-review.png)
 
+## What it does
 
-- [Install and test](docs/TESTING.md): simple ZIP installation, sample restoration and student/teacher checklists.
-- [How the system works](docs/ARCHITECTURE.md): technologies, classes, database, communication diagram and workflows.
-- [Verification and limits](docs/STATUS.md): what passed and what remains unverified.
-- [Provider configuration](docs/PROVIDER.md): adapter requirements and unresolved school-deployment eligibility.
+**For teachers**
+- Turns PDF, Word, PowerPoint, text and image files into a draft lesson, practice games and a ten-question quiz
+- Adapts sections and assessment to the subject, such as English, mathematics or science
+- Keeps every draft private until the teacher publishes it
+- Lets teachers confirm or change any score the AI suggests
+- Lets teachers limit quiz attempts and choose when correct answers appear
 
-## Deliverables
+**For learners**
+- Reading, listening, speaking and writing tasks, with text, image or recorded audio answers
+- Practice games with instant feedback
+- A progress page that shows every score and what to practise next
 
-- `dist/mod_aienglishlesson-0.9.0.zip`: upload through Moodle's plugin installer.
-- `dist/ai-english-lessons-demo.mbz`: restore into a test course AFTER installing the plugin. Includes prepared content and cached audio, without learner submissions or API settings.
+**For administrators**
+- One grade per lesson in the Moodle gradebook
+- Backup and restore, privacy export and deletion, and role-based permissions
+- API keys stay on the server, with a daily limit on AI feedback for each learner
 
-The sample needs no key. Real PDF generation requires an eligible configured provider and key; no live provider generation has yet been verified. The plugin defaults to disabled AI. Do not paste keys into chat or source code.
+## Screenshots
 
-## Local environment
+These come from the [teacher manual](docs/AI-English-Lessons-Teacher-Manual.pdf), so they include its numbered notes.
 
-Docker Desktop must run Linux containers. Existing installation:
+| AI feedback, with the teacher in control | Practice game |
+|---|---|
+| ![A learner's answer with an AI score, and boxes where the teacher can change the score and feedback](docs/images/ai-feedback.png) | ![Matching vocabulary terms with their meanings](docs/images/practice-game.png) |
 
-```powershell
-docker compose up -d
-```
+**Scores at a glance**
 
-Open http://localhost:8088/mod/aienglishlesson/view.php?id=12. Local student: `aielstudent` / `LocalStudent-42!`. Local administrator: `admin` / `LocalDev-Only-42!`. These development credentials must not be used on an exposed site.
+![Score cards for reading, listening, speaking, writing, quiz and practice games](docs/images/scores.png)
 
-The local stack uses Moodle 4.4.2 Build 20240812, PHP 8.2, MariaDB 10.11, Poppler and eSpeak NG. The requested exact 4.4.2+ Build 20240823 is not separately verified. The web port is bound to localhost; the database has no published host port. Source and data use Docker volumes; only the plugin is mounted from this workspace. No live Moodle site has been modified.
+## How it is built
 
-For a new local setup, with Git and Python 3 installed, run `powershell -ExecutionPolicy Bypass -File dev/setup.ps1`. Initial image downloads may take time. `docker compose stop` preserves data. Do not remove volumes unless intentionally discarding local data.
+| Part | Approach |
+|---|---|
+| Interface | Mustache template, Bootstrap components, responsive CSS and AMD JavaScript modules |
+| Updates without reloading | Ajax requests for answers, practice games, and lesson and audio progress |
+| Accessibility | Keyboard focus styles, screen-reader labels, live status messages and reduced-motion support |
+| Lesson generation | Staged requests with checks at each step, run directly or as Moodle background tasks |
+| Data | Moodle database, File, Gradebook, Backup and Privacy APIs |
 
-## Development verification
+See [how the system works](docs/ARCHITECTURE.md) for the classes, database and workflows.
 
-Scripts create disposable fictional data and are restricted to the localhost development site. Run from this project directory. Keep cron running.
+## Install
 
-```powershell
-python dev/sample_pdf.py
-docker compose exec -T --user www-data web php /opt/aiel-dev/smoke.php
-docker compose exec -T --user www-data web php /opt/aiel-dev/prepare_student_fixture.php
-docker compose cp web:/var/moodledata/aiel-test.json .local/aiel-test.json
-python dev/student_checks.py .local/aiel-test.json
-docker compose exec -T --user www-data web php /opt/aiel-dev/post_checks.php
-docker compose exec -T --user www-data web php /opt/aiel-dev/final_checks.php
-docker compose exec -T --user www-data web php /opt/aiel-dev/quiz_settings_checks.php
-```
+1. Download [`mod_aienglishlesson-0.9.0.zip`](dist/mod_aienglishlesson-0.9.0.zip).
+2. In Moodle 4.4, go to **Site administration > Plugins > Install plugins** and upload the ZIP.
+3. AI is off by default. To turn it on, add a provider and API key in the plugin settings.
 
-The editing/publishing suite needs a fresh fixture:
+## Status
 
-```powershell
-docker compose exec -T --user www-data web php /opt/aiel-dev/smoke.php
-docker compose cp web:/var/moodledata/aiel-test.json .local/aiel-test.json
-python dev/http_checks.py .local/aiel-test.json
-docker compose exec -T --user www-data web php admin/cli/check_database_schema.php
-```
+Alpha, in active development. [Project status](docs/STATUS.md) lists what works, how it has been tested and what is left to do.
 
-Build the ZIP with `powershell -File dev/package.ps1`. Rebuild the recorder's distributed module with `python dev/build_js.py` if its source changes. `dev/export_demo.php` creates and restore-tests a clean sample activity; unlike `smoke.php`, its content contains no escaping/secret-marker test strings. Generated local demo IDs change on each run.
+## More documentation
 
-## Server requirements for new lessons
+- [Teacher manual (PDF)](docs/AI-English-Lessons-Teacher-Manual.pdf)
+- [Provider setup](docs/PROVIDER.md)
+- [Local development and tests](docs/DEVELOPMENT.md)
+- [Testing checklist](docs/TESTING.md)
 
-In Direct mode with Gemini cloud speech or uploaded audio, neither Poppler nor eSpeak NG nor cron is required for this plugin workflow. Poppler is optional for stronger PDF inspection. Local speech requires eSpeak NG; background processing requires working cron. The Docker image includes both executables. Hosting web request timeouts still apply in Direct mode. Microphone capture needs HTTPS or localhost; audio upload is available as a fallback. Existing cached audio does not require synthesis during student use.
+## Author
 
-License: GNU GPL v3 or later; see `aienglishlesson/COPYING.txt`.
+Rhodas Demissew Tadesse · [Portfolio](https://rhodasdemissew.netlify.app/)
+
+License: GNU GPL v3 or later. See [COPYING.txt](aienglishlesson/COPYING.txt).
