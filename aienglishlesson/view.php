@@ -107,6 +107,7 @@ if ($lessoncontent && $version->status === 'published' && !$manage) {
         }
         if (!$summary['gradingpending'] && $summary['focus']) {
             $items = [];
+            $canredo = false;
             foreach ($summary['focus'] as $item) {
                 $label = in_array($item['area'], ['games', 'quiz'], true) ?
                     get_string($item['area'] === 'games' ? 'practicegames' : 'quiz', 'aienglishlesson') :
@@ -114,12 +115,18 @@ if ($lessoncontent && $version->status === 'published' && !$manage) {
                         \mod_aienglishlesson\local\subjects::label($lessoncontent, $item['area']) :
                         get_string('kind_' . $item['area'], 'aienglishlesson'));
                 $text = \mod_aienglishlesson\local\math::heading($label) . ' ' . format_float($item['score'], 0);
+                if ($item['area'] === 'quiz' &&
+                        \mod_aienglishlesson\local\quiz::status($version, (int)$USER->id)->left === 0) {
+                    $text .= ' (' . get_string('quiznoattemptsleft', 'aienglishlesson') . ')';
+                } else {
+                    $canredo = true;
+                }
                 $url = $item['area'] === 'games' ? $practiceurl : ($item['area'] === 'quiz' ? $quizpageurl :
                     ($item['section'] !== null ? $sectionurl($item['section']) : null));
                 $items[] = $url ? html_writer::link($url, s($text)) : s($text);
             }
             $report .= html_writer::tag('p', html_writer::tag('strong', get_string('focustitle', 'aienglishlesson')) . ' ' .
-                implode(' · ', $items) . ' — ' . get_string('focusadvice', 'aienglishlesson'), ['class' => 'aiel-hero-report']);
+                implode(' · ', $items) . ($canredo ? ' — ' . get_string('focusadvice', 'aienglishlesson') : ''), ['class' => 'aiel-hero-report']);
         } else if (!$summary['gradingpending']) {
             $report .= html_writer::tag('p', html_writer::tag('strong', get_string('focusexcellent', 'aienglishlesson')) . ' ' .
                 get_string('focusexcellentdetail', 'aienglishlesson', \mod_aienglishlesson\local\progress::FOCUS_BELOW),

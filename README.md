@@ -16,7 +16,7 @@ Native `mod_aienglishlesson` for Moodle 4.4. Teachers upload source material, ge
 
 ## Deliverables
 
-- `dist/mod_aienglishlesson-0.8.7.zip`: upload through Moodle's plugin installer.
+- `dist/mod_aienglishlesson-0.9.0.zip`: upload through Moodle's plugin installer.
 - `dist/ai-english-lessons-demo.mbz`: restore into a test course AFTER installing the plugin. Includes prepared content and cached audio, without learner submissions or API settings.
 
 The sample needs no key. Real PDF generation requires an eligible configured provider and key; no live provider generation has yet been verified. The plugin defaults to disabled AI. Do not paste keys into chat or source code.
@@ -47,6 +47,7 @@ docker compose cp web:/var/moodledata/aiel-test.json .local/aiel-test.json
 python dev/student_checks.py .local/aiel-test.json
 docker compose exec -T --user www-data web php /opt/aiel-dev/post_checks.php
 docker compose exec -T --user www-data web php /opt/aiel-dev/final_checks.php
+docker compose exec -T --user www-data web php /opt/aiel-dev/quiz_settings_checks.php
 ```
 
 The editing/publishing suite needs a fresh fixture:

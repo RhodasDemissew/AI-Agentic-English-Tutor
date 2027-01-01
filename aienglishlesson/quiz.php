@@ -29,8 +29,13 @@ if (data_submitted()) {
     unset($SESSION->$key);
     $answers = [];
     foreach ($content['quiz'] as $i => $question) { $answers[] = required_param('answer_' . $i, PARAM_INT); }
-    \mod_aienglishlesson\local\quiz::submit($version, $USER->id, $answers);
-    redirect(new moodle_url('/mod/aienglishlesson/quiz.php', ['id' => $id, 'version' => $versionid, 'review' => 1]));
+    $reviewurl = new moodle_url('/mod/aienglishlesson/quiz.php', ['id' => $id, 'version' => $versionid, 'review' => 1]);
+    try { \mod_aienglishlesson\local\quiz::submit($version, $USER->id, $answers); }
+    catch (moodle_exception $e) {
+        if ($e->errorcode !== 'quizattemptsused') { throw $e; }
+        redirect($reviewurl, get_string('quizattemptsused', 'aienglishlesson'), null, \core\output\notification::NOTIFY_WARNING);
+    }
+    redirect($reviewurl);
 }
 $PAGE->set_url($url);
 $PAGE->set_title(get_string('quiz', 'aienglishlesson'));
@@ -39,18 +44,30 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('quiz', 'aienglishlesson'));
 echo html_writer::link($back, get_string('backtolesson', 'aienglishlesson'), ['class' => 'btn btn-secondary mb-3']);
 $latest = \mod_aienglishlesson\local\quiz::latest($versionid, $USER->id);
-$review = $manage || (optional_param('review', 0, PARAM_BOOL) && $latest);
+$status = \mod_aienglishlesson\local\quiz::status($version, (int)$USER->id);
+$canretake = $status->left !== 0;
+$review = $manage || ($latest && (!$canretake || optional_param('review', 0, PARAM_BOOL)));
+$showanswers = $manage || $status->answersvisible;
+$attemptlabel = static function(int $number) use ($status) {
+    return $status->limit && $number <= $status->limit ?
+        get_string('quizattemptof', 'aienglishlesson', (object)['number' => $number, 'limit' => $status->limit]) :
+        get_string('attemptcount', 'aienglishlesson', $number);
+};
 if ($latest && !$manage && $review) {
     $band = $latest->score >= 80 ? 'high' : ($latest->score >= 50 ? 'mid' : 'low');
+    // Never invite a retake that is not available, or point at answers that are hidden.
+    $message = 'resultmessage_' . $band;
+    if ($band !== 'high' && !$canretake) { $message .= '_last'; }
+    else if ($band === 'mid' && !$showanswers) { $message .= '_hidden'; }
     $correctcount = (int)round($latest->score * count($content['quiz']) / 100);
     echo html_writer::div(
         html_writer::div(html_writer::tag('span', format_float($latest->score, 0) . '%', ['class' => 'aiel-result-percent']),
             'aiel-result-dial') .
         html_writer::div(
-            html_writer::tag('p', get_string('resultmessage_' . $band, 'aienglishlesson'), ['class' => 'aiel-result-message']) .
+            html_writer::tag('p', get_string($message, 'aienglishlesson'), ['class' => 'aiel-result-message']) .
             html_writer::tag('p', get_string('quizcorrectcount', 'aienglishlesson',
                 (object)['correct' => $correctcount, 'total' => count($content['quiz'])]), ['class' => 'aiel-result-detail']) .
-            html_writer::tag('p', get_string('attemptcount', 'aienglishlesson', $latest->attemptno) . ' · ' .
+            html_writer::tag('p', $attemptlabel((int)$latest->attemptno) . ' · ' .
                 get_string('latestcounts', 'aienglishlesson'), ['class' => 'aiel-banner-meta']),
             'aiel-result-text'),
         'aiel-result-card aiel-band-' . $band);
@@ -58,7 +75,15 @@ if ($latest && !$manage && $review) {
     echo html_writer::tag('p', get_string('lastscore', 'aienglishlesson', format_float($latest->score, 0)), ['class' => 'aiel-note']);
 }
 $saved = $latest ? json_decode($latest->answers, true) : [];
-if ($latest && !$manage) {
+if (!$manage && !$review && $status->limit) {
+    echo html_writer::tag('p', $attemptlabel($status->used + 1), ['class' => 'aiel-note']);
+}
+if (!$manage && !$canretake) {
+    echo html_writer::tag('p', get_string('quizattemptsused', 'aienglishlesson'), ['class' => 'aiel-note']);
+} else if ($latest && !$manage && !$showanswers) {
+    echo html_writer::tag('p', get_string('quizanswershidden', 'aienglishlesson'), ['class' => 'aiel-note']);
+}
+if ($latest && !$manage && ($review ? $canretake : $showanswers)) {
     echo html_writer::link(new moodle_url('/mod/aienglishlesson/quiz.php',
         ['id' => $id, 'version' => $versionid, 'review' => $review ? 0 : 1]),
         get_string($review ? 'retakequiz' : 'reviewquizanswers', 'aienglishlesson'),
@@ -72,7 +97,8 @@ if (!$manage && !$review) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'attempttoken', 'value' => $token]);
 }
-foreach ($content['quiz'] as $i => $question) {
+// While answers are hidden, a review shows the score only: marking each choice would give the answers away.
+foreach ($review && !$showanswers ? [] : $content['quiz'] as $i => $question) {
     echo html_writer::start_tag('section', ['class' => 'aiel-practice aiel-quiz-question']);
     echo html_writer::tag('h3', \mod_aienglishlesson\local\math::render(($i + 1) . '. ' . $question['question'], $context));
     foreach ($question['choices'] as $j => $choice) {
@@ -114,8 +140,8 @@ if (!$manage && !$review) {
 }
 if ($review && !$manage) {
     // End-of-quiz actions, repeated at the bottom so students don't have to scroll back up.
-    $endbar = html_writer::link(new moodle_url($url, ['review' => 0]), get_string('retakequiz', 'aienglishlesson'),
-        ['class' => 'btn btn-secondary']);
+    $endbar = $canretake ? html_writer::link(new moodle_url($url, ['review' => 0]), get_string('retakequiz', 'aienglishlesson'),
+        ['class' => 'btn btn-secondary']) : '';
     if (!empty($content['activities']) && !\mod_aienglishlesson\local\practice::latest($versionid, $USER->id)) {
         $endbar .= html_writer::link(new moodle_url('/mod/aienglishlesson/practice.php', ['id' => $id, 'version' => $versionid]),
             get_string('herogames', 'aienglishlesson'), ['class' => 'btn btn-secondary']);

@@ -112,5 +112,16 @@ function xmldb_aienglishlesson_upgrade($oldversion) {
         if (!$manager->field_exists($table, $field)) { $manager->add_field($table, $field); }
         upgrade_mod_savepoint(true, 2026120100, 'aienglishlesson');
     }
+    if ($oldversion < 2027010100) {
+        $manager = $DB->get_manager();
+        $table = new xmldb_table('aienglishlesson');
+        foreach ([
+            new xmldb_field('quizmaxattempts', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'instructions'),
+            new xmldb_field('quizrevealfinal', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'quizmaxattempts'),
+        ] as $field) {
+            if (!$manager->field_exists($table, $field)) { $manager->add_field($table, $field); }
+        }
+        upgrade_mod_savepoint(true, 2027010100, 'aienglishlesson');
+    }
     return true;
 }

@@ -100,7 +100,7 @@ Paths below are relative to `aienglishlesson/`. Most namespaces begin with `mod_
 | `task\render_audio` | `classes/task/render_audio.php` | Moodle ad-hoc entry point for a version's audio |
 | `local\responses` | `classes/local/responses.php` | Validates and saves learner text/audio, replaces recordings and deletes response files |
 | `local\assessment` | `classes/local/assessment.php` | Runs AI evaluation, records teacher scores, calculates the final grade and sends it to the gradebook |
-| `local\quiz` | `classes/local/quiz.php` | Scores and saves quiz attempts |
+| `local\quiz` | `classes/local/quiz.php` | Scores and saves quiz attempts; applies the attempt limit and decides when answers are shown |
 | `local\practice` | `classes/local/practice.php` | Checks, scores and saves practice game attempts |
 | `form\edit` | `classes/form/edit.php` | Teacher's Moodle draft-edit form |
 | `admin_setting_apikey` | `classes/admin_setting_apikey.php` | Write-only key setting; blank preserves the key, `-` clears it |
