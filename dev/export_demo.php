@@ -8,7 +8,7 @@ require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
 require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 if ($CFG->wwwroot !== 'http://localhost:8088') { die('Local development only'); }
 \core\session\manager::set_user(get_admin());
-$course = create_course((object)['fullname' => 'AI English Lessons demonstration', 'shortname' => 'AIEL-DEMO-' . time(),
+$course = create_course((object)['fullname' => 'Systems-First AI demonstration', 'shortname' => 'AIEL-DEMO-' . time(),
     'category' => 1, 'enablecompletion' => 1]);
 $module = add_moduleinfo((object)['modulename' => 'aienglishlesson',
     'module' => $DB->get_field('modules', 'id', ['name' => 'aienglishlesson']), 'name' => 'At the market - sample lesson',

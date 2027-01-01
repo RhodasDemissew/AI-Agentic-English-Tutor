@@ -1,5 +1,7 @@
 # Systems-First AI - Moodle activity
 
+![Systems-First AI. Drop a file. Get a complete lesson.](docs/brand/systems-first-ai-logo.png)
+
 Native `mod_aienglishlesson` for Moodle 4.4. Teachers upload source material, generate and review a subject-aware draft, then publish stored content. New lessons detect a subject, use its assessment strands and adapt teaching sections to the material. Existing English lessons remain valid. Students use saved content and submit text, images or audio as appropriate.
 
 ## Start here
@@ -14,7 +16,7 @@ Native `mod_aienglishlesson` for Moodle 4.4. Teachers upload source material, ge
 
 ## Deliverables
 
-- `dist/mod_aienglishlesson-0.8.6.zip`: upload through Moodle's plugin installer.
+- `dist/mod_aienglishlesson-0.8.7.zip`: upload through Moodle's plugin installer.
 - `dist/ai-english-lessons-demo.mbz`: restore into a test course AFTER installing the plugin. Includes prepared content and cached audio, without learner submissions or API settings.
 
 The sample needs no key. Real PDF generation requires an eligible configured provider and key; no live provider generation has yet been verified. The plugin defaults to disabled AI. Do not paste keys into chat or source code.

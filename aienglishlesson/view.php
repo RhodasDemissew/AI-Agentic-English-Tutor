@@ -32,6 +32,8 @@ $herotext = html_writer::tag('p', s(get_string($greetingkey, 'aienglishlesson', 
 $herotext .= html_writer::tag('h2', s(\mod_aienglishlesson\local\math::heading($lessoncontent ?
     $lessoncontent['title'] : format_string($activity->name))), ['class' => 'aiel-hero-title nolink']);
 $herotext .= html_writer::tag('p', s(format_string($activity->name) . ' · ' . format_string($course->fullname)), ['class' => 'aiel-hero-meta']);
+// The slogan is about uploading files, which only teachers do.
+if ($manage) { $herotext .= html_writer::tag('p', get_string('slogan', 'aienglishlesson'), ['class' => 'aiel-hero-meta']); }
 $heroextra = '';
 if ($lessoncontent && $version->status === 'published' && !$manage) {
     $summary = \mod_aienglishlesson\local\progress::summary($version, $lessoncontent, (int)$USER->id);

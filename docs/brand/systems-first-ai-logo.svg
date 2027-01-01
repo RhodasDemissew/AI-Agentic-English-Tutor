@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220" role="img">
+  <title>Systems-First AI. Drop a file. Get a complete lesson.</title>
+  <rect width="640" height="220" rx="16" fill="#fff"/>
+  <g transform="translate(16 10)">
+  <path fill="#2e7d5b" d="M22 168Q62 152 100 172Q138 152 178 168V190Q138 174 100 194Q62 174 22 190Z"/>
+  <rect x="26" y="98" width="24" height="36" rx="10" fill="#4a91d8"/>
+  <rect x="150" y="98" width="24" height="36" rx="10" fill="#4a91d8"/>
+  <rect x="42" y="70" width="116" height="86" rx="34" fill="#fff" stroke="#16365c" stroke-width="7"/>
+  <rect x="57" y="86" width="86" height="54" rx="22" fill="#16365c"/>
+  <path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" d="M73 112q8-11 16 0M111 112q8-11 16 0M88 122q12 11 24 0"/>
+  <path fill="#16365c" stroke="#16365c" stroke-width="6" stroke-linejoin="round" d="M100 12L178 46L100 80L22 46Z"/>
+  <path fill="none" stroke="#f6b941" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M100 46L168 54V80"/>
+  <circle cx="168" cy="86" r="7" fill="#f6b941"/>
+  </g>
+  <g font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="238" y="112" font-size="48" font-weight="700" fill="#16365c">Systems-First AI</text>
+    <text x="240" y="150" font-size="22" fill="#1f6b47">Drop a file. Get a complete lesson.</text>
+  </g>
+</svg>

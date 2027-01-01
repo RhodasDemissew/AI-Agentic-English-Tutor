@@ -1,6 +1,6 @@
 > **0.3.0 update:** Read [the current upgrade and testing guide](UPGRADE-0.3.0.md) first. The original 0.2.0 details below describe the earlier background/local-speech design. The current release adds optional PDF inspection, direct processing, cloud speech, audio uploads and a native key input.
 
-# Install and test AI English Lessons 0.2.0
+# Install and test Systems-First AI 0.2.0
 
 Use `dist/mod_aienglishlesson-0.2.0.zip`. The separate `dist/ai-english-lessons-demo.mbz` is a sample lesson backup, not a plugin installer. The sample is prepared demonstration content, not live AI output, and contains cached listening/speaking audio without student submissions.
 
@@ -18,7 +18,7 @@ These are local-only development accounts. Do not create them with these passwor
 1. Sign in as a Moodle administrator. This release targets Moodle 4.4; testing used 4.4.2 Build 20240812, PHP 8.2 and MariaDB 10.11.
 2. Open **Site administration > Plugins > Install plugins**.
 3. Upload `mod_aienglishlesson-0.2.0.zip`, accept the installation checks and complete the database upgrade. The plugin identifies itself as an alpha testing release.
-4. Confirm **AI English Lessons** appears in a course's **Add an activity or resource** menu.
+4. Confirm **Systems-First AI** appears in a course's **Add an activity or resource** menu.
 5. Leave the AI provider disabled for the sample test. No API key is needed for installation or the sample lesson.
 
 If your host disables ZIP installation, give the ZIP to the server administrator. They can extract its `aienglishlesson` folder into Moodle's `mod/` directory and run `php admin/cli/upgrade.php --non-interactive` from the Moodle directory. Upgrading an existing 0.1.0 installation uses the same folder and preserves its records.
@@ -62,7 +62,7 @@ Open **Review student responses** and check the writing and recording. Teacher r
 For generation on an eligible provider deployment:
 
 1. The server needs Poppler `pdfinfo`, eSpeak NG, permitted PHP `proc_open`, and Moodle cron running regularly. On Debian/Ubuntu the administrator can install the tools with `sudo apt-get install poppler-utils espeak-ng`. Paths default to `/usr/bin/pdfinfo` and `/usr/bin/espeak-ng`. The supplied Docker environment already includes both.
-2. Configure the provider at **Site administration > Plugins > Activity modules > AI English Lessons**. Enter the key there, not in chat. Read `PROVIDER.md` for the current adapter's eligibility restriction; do not enable it for a school deployment merely by ticking a checkbox. Live generation has not yet been tested with a real key.
+2. Configure the provider at **Site administration > Plugins > Activity modules > Systems-First AI**. Enter the key there, not in chat. Read `PROVIDER.md` for the current adapter's eligibility restriction; do not enable it for a school deployment merely by ticking a checkbox. Live generation has not yet been tested with a real key.
 3. Add an activity, upload a small PDF you may send to the provider, choose level/topic, and save. The whole PDF is transmitted even if a page range is selected.
 4. Click **Generate lesson**. Refresh after cron processes the queued job. On the local installation cron already runs; an administrator can also run `php admin/cli/cron.php` from Moodle's directory.
 5. Open the draft. Review and edit the text, practice tasks, feedback and audio scripts. Student pages still show the previous publication.

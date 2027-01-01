@@ -66,6 +66,7 @@ $string['title'] = 'Section title';
 $string['body'] = 'Explanation or reading';
 $string['example'] = 'Worked example';
 $string['logoalt'] = 'Systems-First AI';
+$string['slogan'] = 'Drop a file. Get a complete lesson.';
 $string['practice'] = 'Assessed task';
 $string['responsesaving'] = 'Saving your answer and checking feedback...';
 $string['responseconnection'] = 'The connection was interrupted. Check your saved answer below before submitting again.';

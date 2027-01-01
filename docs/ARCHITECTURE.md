@@ -19,7 +19,7 @@ This section describes current grading. The generation and audio details further
 
 > **0.3.0 update:** Read [the current upgrade and testing guide](UPGRADE-0.3.0.md) first. The original 0.2.0 details below describe the earlier background/local-speech design. The current release adds optional PDF inspection, direct processing, cloud speech, audio uploads and a native key input.
 
-# How AI English Lessons works
+# How Systems-First AI works
 
 The plugin runs inside Moodle. There is no separate application server and no AI conversation running for students. Teachers prepare and publish content; students read and submit work against the saved version. Submitted answers can be scored by AI when an administrator enables it.
 

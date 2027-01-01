@@ -13,7 +13,7 @@ if ($LASTEXITCODE) { throw 'Source volume initialization failed' }
 docker compose up -d --build web
 if ($LASTEXITCODE) { throw 'Docker startup failed' }
 docker compose exec -T web chown www-data:www-data /var/moodledata
-docker compose exec -T --user www-data web php admin/cli/install_database.php --agree-license --fullname='AI English Lessons Development' --shortname='AIEL Dev' --adminuser=admin --adminpass='LocalDev-Only-42!' --adminemail=admin@example.invalid
+docker compose exec -T --user www-data web php admin/cli/install_database.php --agree-license --fullname='Systems-First AI Development' --shortname='AIEL Dev' --adminuser=admin --adminpass='LocalDev-Only-42!' --adminemail=admin@example.invalid
 if ($LASTEXITCODE) { throw 'Installation failed or database already installed. For an existing installation run admin/cli/upgrade.php --non-interactive.' }
 docker compose up -d cron
 Write-Host 'Local site: http://localhost:8088 ; admin / LocalDev-Only-42! (local development only)'

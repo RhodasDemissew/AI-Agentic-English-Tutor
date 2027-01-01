@@ -1,7 +1,7 @@
 ﻿from pathlib import Path
 strings={
-'pluginname':'AI English Lessons','modulename':'AI English Lessons','modulenameplural':'AI English Lessons','pluginadministration':'AI English Lessons administration',
-'aienglishlesson:addinstance':'Add AI English Lessons','aienglishlesson:view':'Study published lessons','aienglishlesson:manage':'Generate, review and publish lessons',
+'pluginname':'Systems-First AI','modulename':'Systems-First AI','modulenameplural':'Systems-First AI','pluginadministration':'Systems-First AI administration',
+'aienglishlesson:addinstance':'Add Systems-First AI','aienglishlesson:view':'Study published lessons','aienglishlesson:manage':'Generate, review and publish lessons',
 'sourcepdf':'Course PDF (teacher only)','gradeband':'Grade or age band','proficiency':'English proficiency','unspecified':'Not specified','topic':'Topic (optional)','pagerange':'PDF pages (optional, e.g. 2-5)','duration':'Lesson duration in minutes','instructions':'Teaching instructions (optional)',
 'durationerror':'Enter 5 to 180 minutes.','rangeerror':'Enter a valid PDF page or inclusive range, such as 2-5, within this document.','toolong':'Use at most 4,000 characters.',
 'invalidpdf':'Upload a valid, readable PDF.','nopdfinfo':'PDF inspection is unavailable. Ask the administrator to install Poppler pdfinfo and configure its executable path.',

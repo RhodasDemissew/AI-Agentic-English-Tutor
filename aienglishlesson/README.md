@@ -1,4 +1,4 @@
-# Systems-First AI 0.8.6
+# Systems-First AI 0.8.7
 
 Moodle 4.4 activity with subject-aware lesson generation, teacher review, assessed strands, a ten-question quiz, practice games, audio when needed and one final gradebook item.
 
@@ -38,6 +38,8 @@ Answer evaluation is disabled by default in administrator settings. It works onl
 Source files, answer keys and draft content are teacher-only. Student quiz pages do not reveal correct choices until after a completed attempt. Backup, restore and privacy export include quiz attempts and grade components.
 
 This package has local lint and smoke checks. A live Moodle 4.4 site and real provider key are needed to verify the full upload, generation, audio and gradebook flow before wider use.
+
+Version 0.8.7 replaces the English-only logo and activity icon with a robot tutor that suits every subject, and shows the slogan "Drop a file. Get a complete lesson." to teachers in the lesson header. Lessons, grades and the plugin's technical name are unchanged.
 
 Version 0.6.1 raises the response allowance for the long second generation stage on Gemini 3.5 Flash and reports distinct output limit, content restriction and short audio script failures. Install the updated ZIP and retry generation if the previous attempt failed at stage two.
 
